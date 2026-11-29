@@ -48,6 +48,7 @@ pushd frontend
 call npm run build --silent >nul || (popd & echo  Fallo al compilar el panel. & pause & exit /b 1)
 popd
 
+curl -s -m 2 http://127.0.0.1:11434/api/version >nul 2>nul && (echo        Ollama responde en 127.0.0.1:11434.) || (echo        AVISO: Ollama no responde. Abre la app Ollama ^(o corre "ollama serve"^); mientras, el agente decide con la regla.)
 echo  [4/4] Backend en http://localhost:8765 ^(API en /api, docs en /docs^)
 echo.
 echo  Clave de la API: %CLAVE%

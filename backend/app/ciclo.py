@@ -1,5 +1,7 @@
 """El ciclo del agente (§15): velas cerradas validadas → variables como en el entrenamiento → pronóstico del modelo →
-propuesta (regla, o LLM en el escalón 3) validada → controles deterministas de riesgo → ejecución en Paper → registro.
+propuesta (regla, o LLM local con Ollama desde el escalón 3) validada → controles deterministas de riesgo → ejecución en Paper → registro.
+Si el LLM falla (Ollama detenido, tiempo agotado, JSON inválido, otra vela), la propuesta cae a la regla del Avance 5 con fuente
+"regla (respaldo)" y el fallo queda en la tabla errores con su tipo ("llm" o "propuesta_invalida").
 Un ciclo por vela: si la vela ya se procesó (también tras un reinicio) no se vuelve a ejecutar nada.
 
 Precio de ejecución: el cierre de la última vela cerrada. En MEXC la vela diaria siguiente abre exactamente en ese
@@ -26,7 +28,10 @@ class Propuesta(BaseModel):
     simbolo: str = Field(min_length=3, max_length=20)
     fecha_vela: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     justificacion: str = Field(min_length=3, max_length=400)
-    fuente: str = "regla"
+    fuente: str = "regla"                          # "regla" | "llm" | "regla (respaldo)"
+    latencia_ms: float | None = None               # tiempo de respuesta del LLM (None si decidió la regla)
+    modelo_llm: str | None = None                  # nombre del modelo de Ollama que propuso
+    respuesta_cruda: str | None = None             # texto que devolvió el LLM, recortado a 2000 caracteres
 
 
 class Agente:
@@ -77,6 +82,8 @@ class Agente:
     def _propuesta(self, contexto: dict, respaldo: Propuesta) -> Propuesta:
         if self.proponer is None:
             return respaldo
+        quien = getattr(self.proponer, "activo", self.proponer)                  # SelectorLlm → su proveedor activo
+        etiqueta = getattr(quien, "etiqueta", None) or "LLM"                     # "Ollama" | "Local IA"
         try:
             p = self.proponer(contexto)
             if not isinstance(p, Propuesta):
@@ -86,9 +93,24 @@ class Agente:
             return p
         except (ValidationError, ValueError, TypeError) as e:
             self.reg.error("propuesta_invalida", f"{type(e).__name__}: {e}", contexto["fecha_vela"])
-        except Exception as e:  # LLM caído, tiempo agotado…
+            motivo = f"propuesta del LLM inválida ({type(e).__name__})"
+        except Exception as e:  # LLM caído, tiempo agotado, modelo no instalado…
             self.reg.error("llm", f"{type(e).__name__}: {e}", contexto["fecha_vela"])
-        return Propuesta(**{**respaldo.model_dump(), "fuente": "regla (respaldo)", "justificacion": "LLM sin respuesta válida; " + respaldo.justificacion})
+            # red: "Ollama sin respuesta (ConnectError)"; otro fallo de Ollama (modelo no instalado, 500): su mensaje
+            motivo = f"{etiqueta} sin respuesta ({type(e.__cause__).__name__})" if e.__cause__ is not None else f"{etiqueta} sin respuesta ({type(e).__name__}: {str(e)[:120]})"
+        latencia = getattr(quien, "ultima_latencia_ms", None)
+        return Propuesta(**{**respaldo.model_dump(), "fuente": "regla (respaldo)", "justificacion": f"{motivo}; {respaldo.justificacion}"[:400],
+                            "latencia_ms": latencia if isinstance(latencia, (int, float)) else None, "modelo_llm": getattr(quien, "modelo_llm", None)})
+
+    def contexto(self, velas: list[Vela]) -> dict:
+        """Lo que ve quien propone (regla o LLM): vela, estimado, umbral, señal de la regla, indicadores y cuenta. Sin límites ni claves."""
+        ultima = velas[-1]
+        vars_ = variables([v.close for v in velas])
+        estimado = self.modelo.estimar(vars_)
+        return {"activo": self.cfg.simbolo, "fecha_vela": ultima.fecha, "cierre": ultima.close, "estimado": estimado, "umbral": self.cfg.umbral,
+                "senal_regla": "comprar" if estimado > self.cfg.umbral else "efectivo", "dist_sma20": vars_.get("dist_sma20"), "vol20": vars_.get("vol20"),
+                "variables": vars_, "invertido": self.paper.invertido, "efectivo": self.paper.cuenta.efectivo, "unidades": self.paper.cuenta.unidades,
+                "patrimonio": self.paper.patrimonio(ultima.close)}
 
     # ---- el ciclo ----
     def ciclo(self, forzar: bool = False, velas: list[Vela] | None = None) -> dict:
@@ -106,12 +128,9 @@ class Agente:
             previo = self.reg.ciclo_existe(ultima.fecha)
             if previo:
                 return {"duplicado": True, "motivo": f"la vela {ultima.fecha} ya se procesó; no se repite", "ciclo": previo}
-            vars_ = variables([v.close for v in velas])
-            estimado = self.modelo.estimar(vars_)
-            precio = ultima.close
+            contexto = self.contexto(velas)
+            vars_, estimado, precio = contexto["variables"], contexto["estimado"], contexto["cierre"]
             self.ultimo_precio = precio
-            contexto = {"activo": self.cfg.simbolo, "fecha_vela": ultima.fecha, "cierre": precio, "estimado": estimado, "umbral": self.cfg.umbral,
-                        "variables": vars_, "invertido": self.paper.invertido, "efectivo": self.paper.cuenta.efectivo, "unidades": self.paper.cuenta.unidades}
             propuesta = self._propuesta(contexto, self.regla(estimado, ultima.fecha, self.paper.invertido))
             anterior = self.reg.ultimo_ciclo()
             s = Situacion(propuesta.accion, self.paper.invertido, self.paper.cuenta.efectivo, self.paper.patrimonio(precio),
@@ -130,7 +149,8 @@ class Agente:
                     "accion": v.accion, "motivo": v.motivo, "bloqueos": v.bloqueos,
                     "precio_ejecucion": orden["precio"] if orden else None, "cantidad": orden["cantidad"] if orden else None, "costo": orden["costo"] if orden else None,
                     "efectivo": self.paper.cuenta.efectivo, "unidades": self.paper.cuenta.unidades, "patrimonio": self.paper.patrimonio(precio),
-                    "latencia_ms": round(1000 * (time.perf_counter() - t0), 1), "modelo": self.modelo.version, "llm": self.cfg.llm_modelo or None}
+                    "latencia_ms": round(1000 * (time.perf_counter() - t0), 1), "modelo": self.modelo.version, "llm": propuesta.modelo_llm or (self.cfg.llm_modelo or None),   # "ollama:llama3.2:3b" | "localia:…"
+                    "llm_ms": propuesta.latencia_ms, "respuesta_llm": propuesta.respuesta_cruda}
             if not self.reg.guardar_ciclo(fila, orden, self.paper.cuenta):
                 return {"duplicado": True, "motivo": f"la vela {ultima.fecha} ya se procesó (carrera); no se repite", "ciclo": self.reg.ciclo_existe(ultima.fecha)}
             return {"duplicado": False, "omitido": False, "ciclo": fila, "orden": orden}

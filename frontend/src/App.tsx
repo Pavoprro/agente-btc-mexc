@@ -1,7 +1,25 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, claveInicial, guardarClave, olvidarClave, ErrorApi, type Bitacora, type Estado, type Pronostico, type Salud } from './api'
+import {
+  api,
+  claveInicial,
+  guardarClave,
+  olvidarClave,
+  ErrorApi,
+  type Bitacora,
+  type Ciclo,
+  type Comparacion as DatosComparacion,
+  type Estado,
+  type InfoLlm,
+  type NombreProveedor,
+  type Pronostico,
+  type Salud,
+} from './api'
 import TiraDias from './components/TiraDias'
+import FichaLlm from './components/FichaLlm'
+import Comparacion, { type EstadoComparacion } from './components/Comparacion'
+import ErroresControlados, { contarEscenarios } from './components/ErroresControlados'
 
+const ENTRADAS_BITACORA = 40
 const pct = (x: number, d = 2) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(100 * x).toFixed(d)} %`
 const num = (x: number, d = 2) => x.toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d })
 const fechaLarga = (iso: string) =>
@@ -9,6 +27,28 @@ const fechaLarga = (iso: string) =>
 const hora = (iso: string) => new Date(iso).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 const MODO_TEXTO = { activo: 'Activo: revisa cada 5 minutos si cerró una vela', pausado: 'Pausado: conserva la posición, no procesa velas', detenido: 'Detenido' }
 const ACCION_TEXTO = { comprar: 'Comprar', mantener: 'Mantener', vender: 'Vender' }
+
+const PROVEEDOR_CORTO: Record<string, string> = { ollama: 'Ollama', localia: 'Local IA' }
+
+/** "ollama:llama3.2:3b" → "Ollama llama3.2:3b"; "localia:qwen2.5-coder:14b" → "Local IA qwen2.5-coder:14b"; sin prefijo se deja tal cual. */
+function modeloCorto(llm: string | null): string {
+  if (!llm) return ''
+  const [prefijo, ...resto] = llm.split(':')
+  const corto = prefijo ? PROVEEDOR_CORTO[prefijo] : undefined
+  return corto && resto.length > 0 ? `${corto} ${resto.join(':')}` : llm
+}
+
+/** Chip de la fuente de la propuesta: "regla", "LLM Ollama llama3.2:3b" o "regla (respaldo)" (valores del contrato del backend). */
+function ChipFuente({ ciclo }: { ciclo: Ciclo }) {
+  const esLlm = ciclo.fuente === 'llm'
+  const respaldo = ciclo.fuente.includes('respaldo')
+  const texto = esLlm ? `LLM ${modeloCorto(ciclo.llm)}`.trim() : ciclo.fuente
+  return (
+    <span className={`chip${esLlm ? ' llm' : respaldo ? ' respaldo' : ''}`} title={esLlm && ciclo.llm ? `LLM: ${ciclo.llm}` : undefined}>
+      {texto}
+    </span>
+  )
+}
 
 function explicarError(e: unknown): string {
   if (e instanceof ErrorApi && e.status === 401) return 'Clave rechazada. Es la API_KEY del archivo backend/.env.'
@@ -29,6 +69,16 @@ export default function App() {
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [consultadoA, setConsultadoA] = useState('')
+  const [filaAbierta, setFilaAbierta] = useState('')
+  const [infoLlm, setInfoLlm] = useState<InfoLlm | null>(null)
+  const [probandoLlm, setProbandoLlm] = useState(false)
+  const [cambiandoLlm, setCambiandoLlm] = useState(false)
+  const [errorLlm, setErrorLlm] = useState('')
+  const [comparacion, setComparacion] = useState<DatosComparacion | null>(null)
+  const [estadoComparacion, setEstadoComparacion] = useState<EstadoComparacion>('sin')
+  const [errorComparacion, setErrorComparacion] = useState('')
+  const [duplicados, setDuplicados] = useState(0)
+  const [textoDuplicado, setTextoDuplicado] = useState('')
   const claveRef = useRef('')
   claveRef.current = clave
 
@@ -42,9 +92,26 @@ export default function App() {
   }, [])
 
   const refrescar = useCallback(async (k: string) => {
-    const [e, b] = await Promise.all([api.estado(k), api.bitacora(k, 40)])
+    const [e, b] = await Promise.all([api.estado(k), api.bitacora(k, ENTRADAS_BITACORA)])
     setEstado(e)
     setBitacora(b)
+  }, [])
+
+  /** La comparación se carga una vez al entrar y con el botón "Actualizar"; 404 = todavía no se corre comparar.py. */
+  const cargarComparacion = useCallback(async (k: string) => {
+    setEstadoComparacion('cargando')
+    setErrorComparacion('')
+    try {
+      setComparacion(await api.comparacion(k))
+      setEstadoComparacion('ok')
+    } catch (e) {
+      setComparacion(null)
+      if (e instanceof ErrorApi && e.status === 404) setEstadoComparacion('sin')
+      else {
+        setEstadoComparacion('error')
+        setErrorComparacion(explicarError(e))
+      }
+    }
   }, [])
 
   const entrar = useCallback(
@@ -59,6 +126,11 @@ export default function App() {
       try {
         await refrescar(k)
         setAutenticado(true)
+        cargarComparacion(k)
+        api
+          .llm(k, false)
+          .then(setInfoLlm)
+          .catch(() => setInfoLlm(null)) // el backend viejo no expone /api/llm: la ficha vive con lo que trae /api/salud
         setPron(await api.pronostico(k))
         setConsultadoA(new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }))
       } catch (e) {
@@ -71,7 +143,7 @@ export default function App() {
         setCargando(false)
       }
     },
-    [refrescar],
+    [refrescar, cargarComparacion],
   )
 
   async function accion(nombre: 'iniciar' | 'pausar' | 'detener' | 'liquidar' | 'ciclo') {
@@ -84,8 +156,11 @@ export default function App() {
       if (nombre === 'ciclo') {
         const r = await api.ciclo(k, true)
         if (r.omitido) setAviso(r.motivo ?? 'Ciclo omitido.')
-        else if (r.duplicado) setAviso(`La vela ${r.ciclo?.fecha_vela} ya se procesó: no se repite.`)
-        else if (r.ciclo) setAviso(`Vela ${r.ciclo.fecha_vela}: ${ACCION_TEXTO[r.ciclo.accion]}. ${r.ciclo.motivo}.`)
+        else if (r.duplicado) {
+          setDuplicados((d) => d + 1)
+          setTextoDuplicado(`la vela ${r.ciclo?.fecha_vela ?? ''} ya se procesó`)
+          setAviso(`La vela ${r.ciclo?.fecha_vela} ya se procesó: no se repite.`)
+        } else if (r.ciclo) setAviso(`Vela ${r.ciclo.fecha_vela}: ${ACCION_TEXTO[r.ciclo.accion]}. ${r.ciclo.motivo}.`)
       } else if (nombre === 'liquidar') {
         const r = await api.liquidar(k)
         setAviso(r.liquidado && r.orden ? `Posición vendida: ${r.orden.cantidad} BTC a ${num(r.orden.precio)} USDT.` : `Nada que liquidar: ${r.motivo ?? 'sin posición'}.`)
@@ -100,6 +175,34 @@ export default function App() {
     }
   }
 
+  async function probarLlm() {
+    setProbandoLlm(true)
+    setErrorLlm('')
+    try {
+      setInfoLlm(await api.llm(claveRef.current, true))
+      cargarSalud()
+    } catch (e) {
+      setErrorLlm(e instanceof ErrorApi && e.status === 404 ? 'Este backend todavía no expone /api/llm.' : explicarError(e))
+    } finally {
+      setProbandoLlm(false)
+    }
+  }
+
+  /** Cambia el proveedor activo (Ollama local / Local IA) sin reiniciar; el backend lo registra como evento y /api/salud lo refleja. */
+  async function cambiarProveedor(nombre: NombreProveedor) {
+    setCambiandoLlm(true)
+    setErrorLlm('')
+    try {
+      await api.llmProveedor(claveRef.current, nombre)
+      await cargarSalud()
+      setInfoLlm(null)
+    } catch (e) {
+      setErrorLlm(e instanceof ErrorApi && e.status === 404 ? 'Este backend todavía no permite cambiar de proveedor.' : explicarError(e))
+    } finally {
+      setCambiandoLlm(false)
+    }
+  }
+
   function salir() {
     olvidarClave()
     setClave('')
@@ -107,6 +210,9 @@ export default function App() {
     setPron(null)
     setEstado(null)
     setBitacora(null)
+    setInfoLlm(null)
+    setComparacion(null)
+    setEstadoComparacion('sin')
   }
 
   useEffect(() => {
@@ -132,6 +238,7 @@ export default function App() {
   const cuenta = estado?.cuenta
   const ultimo = estado?.ultimo_ciclo ?? null
   const modo = estado?.modo ?? salud?.agente.modo ?? 'detenido'
+  const escenarios = contarEscenarios(bitacora, duplicados, textoDuplicado)
 
   return (
     <div className="pantalla">
@@ -258,17 +365,21 @@ export default function App() {
                 <span className="sub suave">{cuenta['win_rate_%'] == null ? 'Win Rate no definido' : `Win Rate ${cuenta['win_rate_%'].toFixed(0)} %`}</span>
               </div>
             </div>
-            <p className="ultimo">
-              {ultimo ? (
-                <>
+            {ultimo ? (
+              <div className="ultimo-ciclo">
+                <p className="ultimo">
                   Último ciclo: vela del <strong>{ultimo.fecha_vela}</strong>, cierre {num(ultimo.cierre)}, estimado{' '}
-                  <span className={ultimo.estimado >= 0 ? 'sube' : 'baja'}>{pct(ultimo.estimado, 3)}</span> → propuesta <em>{ACCION_TEXTO[ultimo.propuesta].toLowerCase()}</em> ({ultimo.fuente}) →
-                  riesgo: <strong>{ACCION_TEXTO[ultimo.accion]}</strong>. {ultimo.motivo}. {ultimo.latencia_ms} ms.
-                </>
-              ) : (
-                'Todavía no se ha procesado ninguna vela. Inicia el agente o corre un ciclo ahora.'
-              )}
-            </p>
+                  <span className={ultimo.estimado >= 0 ? 'sube' : 'baja'}>{pct(ultimo.estimado, 3)}</span> → propuesta <em>{ACCION_TEXTO[ultimo.propuesta].toLowerCase()}</em>{' '}
+                  <ChipFuente ciclo={ultimo} /> → riesgo: <strong>{ACCION_TEXTO[ultimo.accion]}</strong>. {ultimo.motivo}. {ultimo.latencia_ms} ms
+                  {ultimo.llm_ms != null ? `, de los que el LLM tomó ${Math.round(ultimo.llm_ms)} ms` : ''}.
+                </p>
+                <p className="ultimo justificacion">
+                  <span className="suave">Justificación de la propuesta:</span> {ultimo.justificacion}
+                </p>
+              </div>
+            ) : (
+              <p className="ultimo">Todavía no se ha procesado ninguna vela. Inicia el agente o corre un ciclo ahora.</p>
+            )}
           </>
         ) : (
           <p className="ultimo">Entra con la clave para ver la cuenta y controlar el agente. Los límites de riesgo no se cambian desde aquí.</p>
@@ -319,20 +430,49 @@ export default function App() {
                 </tr>
               </thead>
               <tbody>
-                {[...bitacora.ciclos].reverse().map((c) => (
-                  <tr key={c.fecha_vela}>
-                    <td>{c.fecha_vela}</td>
-                    <td>{num(c.cierre)}</td>
-                    <td className={c.estimado >= 0 ? 'sube' : 'baja'}>{pct(c.estimado, 3)}</td>
-                    <td>
-                      {ACCION_TEXTO[c.propuesta]} <span className="suave">({c.fuente})</span>
-                    </td>
-                    <td className={`accion ${c.accion}`}>{ACCION_TEXTO[c.accion]}</td>
-                    <td className="motivo">{c.motivo}</td>
-                    <td>{c.unidades.toFixed(6)}</td>
-                    <td>{num(c.patrimonio)}</td>
-                  </tr>
-                ))}
+                {[...bitacora.ciclos].reverse().map((c) => {
+                  const abierta = filaAbierta === c.fecha_vela
+                  return [
+                    <tr key={c.fecha_vela}>
+                      <td>{c.fecha_vela}</td>
+                      <td>{num(c.cierre)}</td>
+                      <td className={c.estimado >= 0 ? 'sube' : 'baja'}>{pct(c.estimado, 3)}</td>
+                      <td title={c.justificacion}>
+                        {ACCION_TEXTO[c.propuesta]} <ChipFuente ciclo={c} />{' '}
+                        <button type="button" className="enlace" aria-expanded={abierta} onClick={() => setFilaAbierta(abierta ? '' : c.fecha_vela)}>
+                          {abierta ? 'ocultar' : 'ver justificación'}
+                        </button>
+                      </td>
+                      <td className={`accion ${c.accion}`}>{ACCION_TEXTO[c.accion]}</td>
+                      <td className="motivo">{c.motivo}</td>
+                      <td>{c.unidades.toFixed(6)}</td>
+                      <td>{num(c.patrimonio)}</td>
+                    </tr>,
+                    abierta ? (
+                      <tr key={c.fecha_vela + '-detalle'} className="detalle">
+                        <td colSpan={8}>
+                          <p>
+                            <span className="suave">
+                              Justificación ({c.fuente}
+                              {c.fuente === 'llm' && c.llm ? ` ${modeloCorto(c.llm)}` : ''}
+                              {c.llm_ms != null ? `, ${Math.round(c.llm_ms)} ms del LLM` : ''}):
+                            </span> {c.justificacion}
+                          </p>
+                          {c.respuesta_llm && (
+                            <p>
+                              <span className="suave">Respuesta cruda del LLM:</span> <code>{c.respuesta_llm}</code>
+                            </p>
+                          )}
+                          {c.bloqueos.length > 0 && (
+                            <p>
+                              <span className="suave">Bloqueos de riesgo:</span> {c.bloqueos.join(' · ')}
+                            </p>
+                          )}
+                        </td>
+                      </tr>
+                    ) : null,
+                  ]
+                })}
               </tbody>
             </table>
           </div>
@@ -343,6 +483,10 @@ export default function App() {
           )}
         </section>
       )}
+
+      {bitacora && <ErroresControlados escenarios={escenarios} entradas={ENTRADAS_BITACORA} />}
+
+      {autenticado && <Comparacion datos={comparacion} estado={estadoComparacion} mensajeError={errorComparacion} onActualizar={() => cargarComparacion(claveRef.current)} />}
 
       <section className="fichas">
         <article className="ficha">
@@ -417,16 +561,30 @@ export default function App() {
                 <dd>{salud.paper.ordenes_reales}</dd>
               </div>
               <div>
-                <dt>LLM local</dt>
-                <dd>{salud.llm.modelo ?? 'apagado: decide la regla del Avance 5'}</dd>
+                <dt>Quién propone</dt>
+                <dd>
+                  {salud.llm.modelo
+                    ? `${salud.llm.modelo} en ${PROVEEDOR_CORTO[salud.llm.proveedor ?? 'ollama'] ?? salud.llm.proveedor}, con la regla del Avance 5 de respaldo`
+                    : 'la regla del Avance 5 (LLM apagado)'}
+                </dd>
               </div>
             </dl>
           )}
         </article>
+        <FichaLlm
+          llm={salud?.llm ?? null}
+          info={infoLlm}
+          autenticado={autenticado}
+          probando={probandoLlm}
+          cambiando={cambiandoLlm}
+          errorPrueba={errorLlm}
+          onProbar={probarLlm}
+          onCambiar={cambiarProveedor}
+        />
       </section>
 
       <footer>
-        Juan Pablo Escalera Boites · Ciencia de Datos Aplicada a la Economía · Ibero León · 2026 · backend {salud?.backend ?? '—'} · escalón 2. Es un simulador: el pronóstico no es una
+        Juan Pablo Escalera Boites · Ciencia de Datos Aplicada a la Economía · Ibero León · 2026 · backend {salud?.backend ?? '—'}. Es un simulador: el pronóstico no es una
         recomendación.
       </footer>
     </div>

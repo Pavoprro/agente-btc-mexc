@@ -16,7 +16,9 @@ CLAVE = {"X-API-Key": "clave-de-prueba-0123456789"}
 
 @pytest.fixture(scope="session")
 def cfg():
-    return Config(api_key="clave-de-prueba-0123456789", reintentos=2, espera_base_s=0.0, ruta_db=":memory:")
+    # LLM explícitamente apagado: las pruebas no dependen del .env del usuario (que puede traer LLM_MODELO y LOCALIA_CLAVE) ni de la red
+    return Config(api_key="clave-de-prueba-0123456789", reintentos=2, espera_base_s=0.0, ruta_db=":memory:",
+                  llm_modelo="", llm_clave="", llm_proveedor="ollama", localia_clave="")
 
 
 @pytest.fixture(scope="session")

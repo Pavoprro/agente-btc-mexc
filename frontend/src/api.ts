@@ -1,5 +1,39 @@
 // Cliente de la API del backend. La clave vive en sessionStorage mientras la pestaña está abierta; nunca en el código.
 
+/** Hardware que reporta el backend (para dejar constancia de que Ollama corre en esta máquina). */
+export interface HardwareLlm {
+  cpu: string
+  ram_gb: number
+  gpu: string | null
+}
+
+export type NombreProveedor = 'ollama' | 'localia'
+
+/** Un proveedor de LLM: Ollama en esta máquina (principal) o "Local IA", el servidor del profesor (solo responde en la red de la Ibero). */
+export interface InfoProveedor {
+  proveedor: string
+  modelo: string | null
+  url: string
+  configurado: boolean
+  disponible: boolean
+  version: string | null
+  hardware: { cpu: string; ram_gb: number | null; gpu: string | null } | null
+  ultima_latencia_ms: number | null
+}
+
+/** Estado del LLM tal como lo reporta GET /api/salud (público): las claves planas describen al proveedor activo. */
+export interface SaludLlm {
+  modelo: string | null
+  url: string
+  configurado: boolean
+  disponible: boolean
+  version_ollama: string | null
+  hardware: HardwareLlm
+  ultima_latencia_ms: number | null
+  proveedor: NombreProveedor
+  proveedores: Record<NombreProveedor, InfoProveedor | null>
+}
+
 export interface Salud {
   estado: string
   backend: string
@@ -18,7 +52,7 @@ export interface Salud {
     sha256_datos: string
     seleccion: string
   }
-  llm: { modelo: string | null; url: string }
+  llm: SaludLlm
   agente: { modo: Modo; ciclos: number; ordenes: number; errores: number; eventos: number }
   paper: {
     capital_inicial: number
@@ -91,6 +125,8 @@ export interface Ciclo {
   latencia_ms: number
   modelo: string
   llm: string | null
+  llm_ms: number | null
+  respuesta_llm: string | null
   creado_utc?: string
 }
 
@@ -139,6 +175,49 @@ export interface Bitacora {
   ordenes: Orden[]
   errores: { creado_utc: string; fecha_vela: string | null; tipo: string; detalle: string }[]
   eventos: { creado_utc: string; tipo: string; detalle: string }[]
+}
+
+/** GET /api/llm (privado): lo mismo que salud.llm más los modelos instalados y, si se pidió, una propuesta de prueba. */
+export type InfoLlm = Salud['llm'] & {
+  modelos_instalados: string[]
+  prueba: { proveedor?: string; modelo?: string; accion?: Accion; justificacion?: string; latencia_ms?: number; error?: string }
+}
+
+export type ClaveEstrategia = 'sin_llm' | 'con_llm' | 'comprar_y_mantener'
+
+export interface PuntoCurva {
+  fecha: string
+  patrimonio: number
+}
+
+/** Una estrategia de backend/comparar.py (JSON de backend/datos/comparacion.json). */
+export interface Estrategia {
+  clave: ClaveEstrategia
+  etiqueta: string
+  'rendimiento_neto_%': number
+  patrimonio_final: number
+  operaciones: number
+  'win_rate_%': number | null
+  'max_drawdown_%': number
+  latencia_media_ms: number
+  ciclos: number
+  propuestas: Record<Accion, number>
+  rechazadas: number
+  rechazos_por_motivo: Record<string, number>
+  curva: PuntoCurva[]
+  respaldos?: number
+  'coincide_con_regla_%'?: number
+}
+
+export interface Comparacion {
+  generado_utc: string
+  ventana: { desde: string; hasta: string; dias: number; fuente: string }
+  capital_inicial: number
+  costo: number
+  llm: { modelo: string; version_ollama: string; hardware: HardwareLlm } | null
+  estrategias: Estrategia[]
+  lectura: string
+  con_llm_omitida?: string
 }
 
 export class ErrorApi extends Error {
@@ -207,5 +286,10 @@ export const api = {
   iniciar: (clave: string) => pedir<Estado>('/agente/iniciar', clave, 'POST'),
   pausar: (clave: string) => pedir<Estado>('/agente/pausar', clave, 'POST'),
   detener: (clave: string) => pedir<Estado>('/agente/detener', clave, 'POST'),
+  llm: (clave: string, probar = false, proveedor?: NombreProveedor) => pedir<InfoLlm>(`/llm?probar=${probar}${proveedor ? `&proveedor=${proveedor}` : ''}`, clave),
+  /** Cambia el proveedor activo sin reiniciar el backend; devuelve el bloque llm de /api/salud ya actualizado. */
+  llmProveedor: (clave: string, nombre: NombreProveedor) => pedir<Salud['llm']>(`/llm/proveedor?nombre=${nombre}`, clave, 'POST'),
+  /** 404 = todavía no se corre backend/comparar.py (el panel lo muestra como aviso, no como error). */
+  comparacion: (clave: string) => pedir<Comparacion>('/comparacion', clave),
   liquidar: (clave: string) => pedir<Estado & { liquidado: boolean; motivo?: string; orden?: Orden }>('/agente/liquidar', clave, 'POST'),
 }

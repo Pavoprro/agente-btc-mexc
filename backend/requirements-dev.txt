@@ -1,0 +1,3 @@
+# Solo para desarrollo y evidencia (no las necesita el backend para servir). pytest ya viene en requirements.txt.
+-r requirements.txt
+matplotlib>=3.9      # figura de la comparación (comparar.py --figura); si falta, el script avisa y sigue sin figura

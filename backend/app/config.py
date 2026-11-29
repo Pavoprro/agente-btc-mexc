@@ -2,8 +2,9 @@
 Los límites de riesgo viven aquí y solo aquí: el LLM nunca los ve ni los cambia, y el panel solo los muestra."""
 import os
 from functools import lru_cache
+from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -43,8 +44,28 @@ class Config(BaseSettings):
 
     # LLM local (Ollama). Vacío = decide solo la regla (sirve para la comparación sin LLM del §16)
     ollama_url: str = "http://127.0.0.1:11434"
-    llm_modelo: str = ""
+    llm_modelo: str = ""                      # p. ej. "llama3.2:3b" (antes: ollama pull llama3.2:3b)
     llm_timeout_s: float = 60.0
+    llm_clave: str = ""                       # solo si Ollama está detrás de un gateway con clave: va como Authorization: Bearer
+    llm_temperatura: float = 0.0              # 0 = respuesta determinista (misma vela → misma propuesta)
+
+    # Proveedor activo al arrancar: "ollama" (local, principal) o "localia" (servidor del profesor; solo en la red de la Ibero).
+    # Se cambia sin reiniciar con POST /api/llm/proveedor. Local IA entra solo si LOCALIA_CLAVE no está vacía.
+    llm_proveedor: Literal["ollama", "localia"] = "ollama"
+    localia_url: str = "https://192.168.4.59:8443"
+    localia_clave: str = ""                   # clave individual del alumno (secreta; solo en .env)
+    localia_modelo: str = "qwen2.5-coder:14b"
+    localia_cert: str = os.path.join(AQUI, "..", "certs", "localia-root-ca.crt")   # CA pública del kit; verify= de httpx (nunca se apaga TLS)
+    localia_timeout_s: float = 240.0
+
+    @field_validator("localia_cert")
+    @classmethod
+    def _cert_respecto_a_backend(cls, v: str) -> str:
+        """Si en .env viene relativa, se resuelve respecto a backend/ (no al directorio desde donde se arrancó)."""
+        return v if not v or os.path.isabs(v) else os.path.normpath(os.path.join(AQUI, "..", v))
+
+    # Comparación sin LLM / con LLM / comprar y mantener (§16): la escribe comparar.py y la lee /api/comparacion
+    ruta_comparacion: str = os.path.join(AQUI, "..", "datos", "comparacion.json")
 
 
 @lru_cache

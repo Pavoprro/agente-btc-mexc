@@ -39,5 +39,50 @@
 - Nueva sección de bitácora: una línea por vela procesada (cierre, estimado, propuesta y fuente, acción, motivo, posición, patrimonio) y los últimos errores.
 - Revisado en 1280 px y en ancho de celular con el backend sirviendo `dist/`.
 
+## 2026-11-28 · escalón 3 (LLM local y Local IA)
+- Ollama 0.40.19 instalado en esta laptop (AMD Ryzen 7 7445HS, 15.2 GB RAM, NVIDIA RTX 4050 Laptop 6 GB) con `llama3.2:3b`; el modelo cabe en la GPU y responde en ≈ 4.5–6.5 s por propuesta.
+- `app/llm.py`: `ProponenteOllama` (`POST /api/chat` con `format` = esquema JSON cerrado de cuatro claves, temperatura 0, `num_predict` acotado, tiempo de espera 60 s) y
+  `ProponenteLocalIA` (gateway del profesor compatible con OpenAI: `POST /v1/chat/completions` con `response_format json_object`, `max_tokens` 256, Bearer con la clave
+  individual, `verify=` la CA pública del kit, 240 s; 401 / 429 / 503 / 504 con mensaje propio). Comparten `ProponenteBase`: prompt del sistema, mensaje de usuario compacto
+  (cierre, estimado, umbral, señal de la regla, dist_sma20, vol20 y cuenta: sin las 22 variables crudas, sin límites, sin claves), parseo que quita vallas ```json, latencia medida
+  aunque falle, disponibilidad cacheada 60 s e `info()` con proveedor, modelo, url, versión, hardware (CPU por registro de Windows, RAM por `GlobalMemoryStatusEx`, GPU por `nvidia-smi`) y última latencia.
+  `SelectorLlm` tiene a los dos y uno activo; se cambia sin reiniciar.
+- `app/ciclo.py`: `Propuesta` gana `latencia_ms`, `modelo_llm` y `respuesta_cruda`; `fuente` es "regla" | "llm" | "regla (respaldo)"; el contexto incluye señal de la regla, dist_sma20, vol20 y patrimonio.
+  Si el proveedor no responde o tarda → error tipo `llm`; si el JSON no cumple el esquema o es de otra vela/símbolo → `propuesta_invalida`; en ambos casos la regla del Avance 5 decide y queda la latencia que se esperó.
+- `app/registro.py`: columnas `llm_ms` y `respuesta_llm` en `ciclos`, con migración `ALTER TABLE` para bases viejas. `app/auth.py`: cada 401 queda como evento `acceso_rechazado` (sin la clave).
+- API: `salud.llm` con proveedor activo, `proveedores`, `version_ollama`, hardware y última latencia; `GET /api/llm?probar=true&proveedor=` (modelos instalados + propuesta de prueba sin tocar la cuenta);
+  `POST /api/llm/proveedor?nombre=` (evento `llm`); `GET /api/comparacion`. Backend 0.3.0.
+- Local IA: kit del profesor (18-nov) con CA pública (`backend/certs/`, huella en `HUELLA-SHA256.txt`) y clave individual, que transcribí de una foto y va solo en `.env`. Desde casa el gateway no
+  responde (`ConnectTimeout` tras 21 s, `docs/evidencia/prueba_localia_desde_casa.json`): queda probado solo con transporte simulado; pendiente probarlo en la Ibero.
+- Panel: chip de fuente (regla / LLM / regla (respaldo)) y justificación del LLM en la ficha del agente, fila expandible en la bitácora (justificación, respuesta cruda, bloqueos),
+  ficha "LLM: Ollama local y Local IA" (`FichaLlm.tsx`) con los dos proveedores, pestañas para elegir el activo, hardware y "Probar el LLM ahora".
+- Pruebas: `tests/test_llm.py` (25, con Ollama y Local IA simulados por `httpx.MockTransport`): propuesta válida pasa por riesgo, Ollama detenido / tiempo agotado / modelo no instalado → respaldo y error `llm`,
+  JSON fuera de esquema → `propuesta_invalida`, el LLM no ve claves ni límites, Local IA con vallas ```json, 401 y sin conexión, selector y cambio por API, 401 deja evento, migración. Total 67 en ese momento.
+- Ciclo en vivo (28-nov, 18:58 León): vela del 2026-11-28 (cerrada 00:00 UTC del 29), cierre 59,376.18, estimado −0.254 %, dist_sma20 −7.9 %. El LLM (`ollama:llama3.2:3b`) propuso *vender* en 4,592 ms con una
+  justificación que cita las cifras pero las confunde (llama "cierre" al estimado); el riesgo lo tradujo a *mantener* en efectivo (no había posición). Ciclo completo 5,784 ms. Un 401 provocado quedó como `acceso_rechazado`.
+
+## 2026-11-28 · escalón 4 (nueve errores, replay y comparación)
+- `app/replay.py`: `velas_hasta` arma la ventana como la respuesta cruda de MEXC (con vela abierta) y la pasa por `validar`; `replay` recorre la ventana vela por vela con el mismo `Agente.ciclo()`, el mismo Paper y el
+  mismo riesgo sobre un `Registro` en memoria (nunca la base en vivo), liquida al último cierre (§9) y cuenta métricas sobre la bitácora que deja el ciclo (rendimiento neto, drawdown máximo, win rate, operaciones,
+  latencia media, propuestas, rechazadas por motivo, respaldos, coincidencia con la regla); `comprar_y_mantener` con el mismo Paper.
+- `backend/comparar.py`: `--dias` / `--desde` / `--hasta`, `--proveedor ollama|localia`, `--sin-llm`, `--figura`; escribe `datos/comparacion.json` (contrato que lee el panel), `comparacion.csv`, `comparacion_curvas.csv`,
+  `docs/evidencia/fig_comparacion.png` y un párrafo de lectura con las cifras. La ventana por defecto (120 días: 2026-07-12 → 2026-11-08) cae dentro de la partición TE del Avance 5, que el modelo nunca vio.
+- Resultado del replay (mismo periodo, 50,000 USDT, costo 0 %): sin LLM +8.95 % (17 operaciones, win rate 47.1 %, drawdown −6.69 %, 11 propuestas cambiadas por el filtro SMA20, 0.4 ms por ciclo);
+  comprar y mantener +17.34 % (drawdown −13.60 %); con LLM (Ollama `llama3.2:3b`, corrida corregida de las 19:18) −2.46 % (25 operaciones, win rate 36.0 %, drawdown −10.34 %, 18 compras bloqueadas por el filtro SMA20, 0 respaldos,
+  coincide con la regla en 75.8 % de los ciclos, 6,011 ms por ciclo). El LLM no aporta valor en rendimiento; sí cumple el formato. Lectura completa en `docs/INFORME.md` §8.
+- Hallazgo de la primera corrida con LLM: 39 de 120 ciclos cayeron al respaldo de la regla por un defecto de formato (el JSON de Ollama se cortaba en 200 tokens y la justificación pasaba de 400 caracteres,
+  así que pydantic la rechazaba). Se corrigió subiendo el tope de tokens y recortando la justificación a 400 caracteres antes de validar; la comparación se volvió a correr.
+- Los nueve errores del §15: `backend/demostrar_errores.py` los provoca uno por uno sin red y escribe `docs/evidencia/errores.md` y `errores.json`; `docs/ERRORES.md` explica qué hace el agente en cada uno;
+  las pruebas que los cubren están en `docs/RUBRICA.md`. Ollama detenido ya está demostrado (escalón 3), con lo que los nueve quedan completos.
+- Pruebas: `tests/test_comparar.py` (6: ventana validada, replay de 30 velas sin LLM, replay con propuesta externa y con Ollama caído = exactamente la regla, comprar y mantener reproduce el precio, drawdown, el script escribe JSON y CSV). Total 74 (con `tests/test_errores.py`, que corre los nueve escenarios de `demostrar_errores.py` dentro de pytest).
+- Panel: sección "Errores controlados" (`ErroresControlados.tsx`: los nueve escenarios con conteo observado) y "Comparación de estrategias" (`Comparacion.tsx` + `CurvasComparacion.tsx`: tabla, curvas SVG y lectura).
+
+## 2026-11-28 · escalón 5 (informe y evidencia)
+- `README.md` actualizado (LLM, Local IA, comparación, errores, replay vs en vivo, límites); `docs/RUBRICA.md` con el estado real de cada subcriterio; `docs/INFORME.md` (informe breve para la entrega del 1-dic);
+  `docs/EVIDENCIA.md` (índice de la evidencia: pruebas, comparación, errores, LLM, ciclos en vivo, capturas, modelo).
+- Evidencia en `docs/evidencia/`: `ciclo_en_vivo.json`, `estado_en_vivo.json`, `bitacora_en_vivo.json`, `prueba_ollama_en_vivo.json`, `prueba_localia_desde_casa.json`, `fig_comparacion.png`, `errores.md|json`, capturas del panel a 1280 px, en celular y de la ficha del LLM.
+- Se verificó `python -m pytest`: 74 pruebas en verde, sin red.
+
 ## Siguiente
-- Escalón 3: Ollama local (`app/llm.py`) con esquema JSON, registro de modelo, hardware y tiempo, y clave en el gateway.
+- Probar Local IA en la red de la Ibero, al menos dos veces (como pidió el profesor): `GET /api/llm?probar=true&proveedor=localia`, un ciclo con el proveedor cambiado y, si da tiempo, `comparar.py --proveedor localia`; guardar las respuestas en `docs/evidencia/`.
+- Seguir acumulando ciclos en vivo (una vela por día) hasta la entrega del 30-nov / 1-dic y volver a exportar la bitácora.

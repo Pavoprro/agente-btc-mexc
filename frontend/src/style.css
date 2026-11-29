@@ -126,3 +126,64 @@ button:disabled { cursor: not-allowed; }
 .bitacora .accion.comprar { color: var(--sube); font-weight: 600; }
 .bitacora .accion.vender { color: var(--baja); font-weight: 600; }
 .bitacora .ultimo { margin-top: 12px; }
+
+/* escalones 3 y 4: fuente de la propuesta, justificación, LLM local, errores controlados y comparación */
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--linea); font: 500 0.72rem/1.5 var(--sans); color: var(--suave); white-space: nowrap; vertical-align: middle; }
+.chip.llm { color: var(--foco); border-color: rgba(143, 184, 255, 0.4); }
+.chip.respaldo { color: var(--ambar); border-color: rgba(242, 193, 78, 0.4); }
+.ultimo-ciclo { display: grid; gap: 8px; }
+.ultimo.justificacion { color: var(--texto); padding: 10px 14px; border-left: 2px solid var(--linea); }
+button.enlace { background: none; border: 0; padding: 0; min-height: 0; font: 500 0.78rem var(--sans); color: var(--foco); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+button.enlace:disabled { cursor: not-allowed; }
+.bitacora tr.detalle td { white-space: normal; font-family: var(--sans); color: var(--texto); background: rgba(34, 48, 74, 0.25); padding: 10px 14px 12px; }
+.bitacora tr.detalle p { margin: 0 0 6px; line-height: 1.5; overflow-wrap: anywhere; }
+.bitacora tr.detalle p:last-child { margin-bottom: 0; }
+.bitacora tr.detalle code { font-size: 0.8rem; white-space: pre-wrap; }
+
+/* ficha del LLM: dos proveedores, pestañas para elegir el activo */
+.ficha .punto { vertical-align: middle; margin-right: 2px; }
+.pestanas { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.pestanas button { font-size: 0.82rem; padding: 7px 12px; min-height: 34px; }
+.pestanas button.fantasma { color: var(--suave); }
+.pestanas button.fantasma:not(:disabled):hover { color: var(--texto); }
+.ficha dl > div.activo dt { color: var(--texto); }
+.prueba-llm { margin-top: 14px; display: grid; gap: 10px; justify-items: start; }
+.prueba-llm .ultimo { color: var(--texto); }
+
+/* fichas: tres en escritorio */
+@media (min-width: 1000px) { .fichas { grid-template-columns: 1fr 1fr 1fr; } .ficha dl > div { grid-template-columns: 120px 1fr; } }
+@media (min-width: 820px) and (max-width: 999px) { .ficha:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* errores controlados: los nueve escenarios */
+.errores { margin-top: 18px; border: 1px solid var(--linea); border-radius: 14px; background: var(--fondo-2); padding: 18px 20px; min-width: 0; }
+.errores h2 { margin: 0; font-size: 0.95rem; font-weight: 600; }
+.escenarios { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.escenarios li { display: grid; grid-template-columns: auto 1fr auto; column-gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 10px; font-size: 0.86rem; min-width: 0; }
+.escenarios .nombre { font-weight: 500; }
+.escenarios .conteo { font: 500 1.05rem/1 var(--mono); font-variant-numeric: tabular-nums; }
+.escenarios .nota { grid-column: 2 / -1; font-size: 0.76rem; line-height: 1.4; margin-top: 2px; }
+
+/* comparación de estrategias */
+.comparacion .tira-cabeza { align-items: center; }
+.comparacion .tira-cabeza p { flex: 1 1 320px; max-width: none; }
+.comparacion table { min-width: 820px; font-size: 0.78rem; }
+.comparacion th { padding: 6px 7px 8px; white-space: normal; }
+.comparacion td { padding: 7px 7px; }
+.comparacion td.motivo { min-width: 180px; color: var(--texto); }
+.muestra { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 8px; background: var(--suave); }
+.muestra.sin_llm { background: var(--sube); }
+.muestra.con_llm { background: var(--foco); }
+.muestra.comprar_y_mantener { background: var(--suave); }
+.muestra.capital { background: repeating-linear-gradient(90deg, var(--ambar) 0 4px, transparent 4px 7px); }
+.curvas-lienzo { overflow-x: auto; margin-top: 14px; }
+.curvas-svg { width: 100%; min-width: 640px; height: auto; display: block; font-family: var(--mono); }
+.curvas-svg .eje { stroke: var(--linea); stroke-width: 1; }
+.curvas-svg .tick { fill: var(--suave); font-size: 11px; }
+.curvas-svg .capital { stroke: var(--ambar); stroke-width: 1; stroke-dasharray: 4 3; }
+.curvas-svg .curva { stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.curvas-svg .curva.sin_llm { stroke: var(--sube); }
+.curvas-svg .curva.con_llm { stroke: var(--foco); }
+.curvas-svg .curva.comprar_y_mantener { stroke: var(--suave); stroke-dasharray: 6 4; }
+.leyenda { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.82rem; color: var(--suave); }
+.leyenda li { display: inline-flex; align-items: center; }
+.comparacion .lectura { color: var(--texto); padding: 10px 14px; border-left: 2px solid var(--linea); }

@@ -38,9 +38,18 @@ class Registro:
         self.con = sqlite3.connect(ruta, check_same_thread=False)
         self.con.row_factory = sqlite3.Row
         self.con.executescript(ESQUEMA)
+        self._migrar()
         if self.con.execute("SELECT 1 FROM estado WHERE id = 1").fetchone() is None:
             self.con.execute("INSERT INTO estado VALUES (1, 'detenido', ?, ?, 0, 0, 0, 0, 0, NULL, ?)", (capital_inicial, capital_inicial, ahora_utc()))
             self.con.commit()
+
+    def _migrar(self):
+        """Columnas que llegaron en el escalón 3 (latencia y texto del LLM): se agregan a bases viejas sin perder nada."""
+        columnas = {f["name"] for f in self.con.execute("PRAGMA table_info(ciclos)").fetchall()}
+        for nombre, tipo in (("llm_ms", "REAL"), ("respuesta_llm", "TEXT")):
+            if nombre not in columnas:
+                self.con.execute(f"ALTER TABLE ciclos ADD COLUMN {nombre} {tipo}")
+        self.con.commit()
 
     # ---- estado del agente y de la cuenta ----
     def estado(self) -> dict:
@@ -83,9 +92,12 @@ class Registro:
         try:
             with self.con:
                 self.con.execute(
-                    "INSERT INTO ciclos VALUES (:fecha_vela, :cierre, :vela_cerrada_utc, :estimado, :variables, :propuesta, :fuente, :justificacion, :accion, :motivo, "
-                    ":bloqueos, :precio_ejecucion, :cantidad, :costo, :efectivo, :unidades, :patrimonio, :latencia_ms, :modelo, :llm, :creado_utc)",
-                    {**c, "variables": json.dumps(c["variables"]), "bloqueos": json.dumps(c["bloqueos"]), "creado_utc": ahora_utc()})
+                    "INSERT INTO ciclos (fecha_vela, cierre, vela_cerrada_utc, estimado, variables, propuesta, fuente, justificacion, accion, motivo, bloqueos, "
+                    "precio_ejecucion, cantidad, costo, efectivo, unidades, patrimonio, latencia_ms, modelo, llm, creado_utc, llm_ms, respuesta_llm) VALUES "
+                    "(:fecha_vela, :cierre, :vela_cerrada_utc, :estimado, :variables, :propuesta, :fuente, :justificacion, :accion, :motivo, :bloqueos, "
+                    ":precio_ejecucion, :cantidad, :costo, :efectivo, :unidades, :patrimonio, :latencia_ms, :modelo, :llm, :creado_utc, :llm_ms, :respuesta_llm)",
+                    {**c, "variables": json.dumps(c["variables"]), "bloqueos": json.dumps(c["bloqueos"]), "creado_utc": ahora_utc(),
+                     "llm_ms": c.get("llm_ms"), "respuesta_llm": c.get("respuesta_llm")})
                 if orden:
                     self.con.execute("INSERT INTO ordenes (fecha_vela, lado, precio, cantidad, monto, costo, ganancia_operacion, origen, creado_utc) VALUES (?,?,?,?,?,?,?,?,?)",
                                      (c["fecha_vela"], orden["lado"], orden["precio"], orden["cantidad"], orden["monto"], orden["costo"], orden.get("ganancia_operacion"), "ciclo", ahora_utc()))
@@ -106,6 +118,7 @@ class Registro:
     def _ciclo(fila) -> dict:
         d = dict(fila)
         d["variables"], d["bloqueos"] = json.loads(d["variables"]), json.loads(d["bloqueos"])
+        d.setdefault("llm_ms", None); d.setdefault("respuesta_llm", None)
         return d
 
     def ciclos(self, n: int = 60) -> list[dict]:
