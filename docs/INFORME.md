@@ -1,11 +1,11 @@
 # Agente de IA financiero en modo Paper: BTC/USDT en MEXC con modelo de la práctica y LLM local
 
-**Informe breve del proyecto final** · Deep Learning para Finanzas con Agente de IA
-**Autor:** Juan Pablo Escalera Boites (proyecto individual)
-**Materia:** Ciencia de Datos Aplicada a la Economía · Universidad Iberoamericana León
-**Profesor:** Rubén Miguel Rodríguez Rangel
-**Fecha:** 28 de noviembre de 2026 (entrega en Moodle: 1 de diciembre de 2026)
-**Repositorio:** https://github.com/Pavoprro/agente-btc-mexc
+**Informe breve del proyecto final** · Deep Learning para Finanzas con Agente de IA  
+**Autor:** Juan Pablo Escalera Boites (proyecto individual)  
+**Materia:** Ciencia de Datos Aplicada a la Economía · Universidad Iberoamericana León  
+**Profesor:** Rubén Miguel Rodríguez Rangel  
+**Fecha:** 28 de noviembre de 2026 (entrega en Moodle: 1 de diciembre de 2026)  
+**Repositorio:** https://github.com/Pavoprro/agente-btc-mexc  
 
 ---
 
