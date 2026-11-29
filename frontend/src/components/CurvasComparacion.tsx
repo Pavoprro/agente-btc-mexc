@@ -39,8 +39,8 @@ export default function CurvasComparacion({ estrategias, capitalInicial }: { est
       <title>
         Patrimonio por estrategia, de {primera} a {ultima}
       </title>
-      {rejilla.map((v) => (
-        <g key={v}>
+      {rejilla.map((v, i) => (
+        <g key={i}>
           <line x1={MARGEN.izq} x2={ANCHO - MARGEN.der} y1={y(v)} y2={y(v)} className="eje" />
           <text x={MARGEN.izq - 10} y={y(v) + 4} textAnchor="end" className="tick">
             {num0(v)}

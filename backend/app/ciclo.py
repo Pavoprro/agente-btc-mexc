@@ -8,6 +8,7 @@ Precio de ejecución: el cierre de la última vela cerrada. En MEXC la vela diar
 precio (BTC cotiza 24/7; comprobado en el Avance 4 en el 100 % de los días de VA), así que es la "apertura de t+1" del §9.
 Valoración del patrimonio: ese mismo cierre."""
 import threading
+from datetime import datetime, timezone
 import time
 from typing import Callable, Literal
 
@@ -91,7 +92,7 @@ class Agente:
             if p.simbolo != self.cfg.simbolo or p.fecha_vela != contexto["fecha_vela"]:
                 raise ValueError(f"la propuesta no corresponde a {self.cfg.simbolo} {contexto['fecha_vela']}: {p.simbolo} {p.fecha_vela}")
             return p
-        except (ValidationError, ValueError, TypeError) as e:
+        except (ValidationError, ValueError) as e:                     # TypeError de dentro del proveedor cuenta como fallo del LLM, no de la propuesta
             self.reg.error("propuesta_invalida", f"{type(e).__name__}: {e}", contexto["fecha_vela"])
             motivo = f"propuesta del LLM inválida ({type(e).__name__})"
         except Exception as e:  # LLM caído, tiempo agotado, modelo no instalado…
@@ -174,6 +175,7 @@ class Programador:
         self.agente, self.revision_s, self._parar = agente, revision_s, threading.Event()
         self.hilo = threading.Thread(target=self._correr, name="programador", daemon=True)
         self.ultimo: dict | None = None
+        self.ultima_revision_utc: str | None = None
 
     def iniciar(self):
         self.hilo.start()
@@ -183,9 +185,17 @@ class Programador:
 
     def _correr(self):
         while not self._parar.wait(self.revision_s):
+            self.ultima_revision_utc = datetime.now(timezone.utc).isoformat(timespec="seconds")
             try:
                 self.ultimo = self.agente.ciclo()
             except ErrorDatos:
                 pass                                       # ya quedó en la tabla de errores; se reintenta en la siguiente revisión
             except Exception as e:                         # nunca tumbar el hilo
-                self.agente.reg.error("programador", f"{type(e).__name__}: {e}")
+                try:
+                    self.agente.reg.error("programador", f"{type(e).__name__}: {e}")
+                except Exception:
+                    pass                                   # ni siquiera si la base no se deja escribir (bloqueada, disco lleno): se reintenta después
+
+    def info(self) -> dict:
+        """Para /api/estado: si el hilo sigue vivo y cuándo revisó por última vez (si 'vivo' es False, el agente no va a procesar velas)."""
+        return {"vivo": self.hilo.is_alive(), "revision_s": self.revision_s, "ultima_revision_utc": self.ultima_revision_utc}

@@ -7,6 +7,8 @@ export type EstadoComparacion = 'cargando' | 'sin' | 'ok' | 'error'
 
 const num = (x: number, d = 2) => x.toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d })
 const pctFirmado = (x: number, d = 2) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(d)} %`
+/** Nombre legible del proveedor con el que se corrió la estrategia con LLM (mismo valor que llm.proveedor en comparacion.json). */
+const NOMBRE_PROVEEDOR: Record<string, string> = { ollama: 'Ollama local', localia: 'Local IA (servidor del profe)' }
 const hora = (iso: string) => new Date(iso).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 export default function Comparacion({
@@ -110,8 +112,10 @@ export default function Comparacion({
           </ul>
           {datos.llm && (
             <p className="ultimo">
-              LLM de la comparación: <code>{datos.llm.modelo}</code> · Ollama {datos.llm.version_ollama} · {datos.llm.hardware.cpu} · {datos.llm.hardware.ram_gb} GB RAM ·{' '}
-              {datos.llm.hardware.gpu ?? 'sin GPU'}
+              LLM de la comparación: <code>{datos.llm.modelo}</code> · {NOMBRE_PROVEEDOR[datos.llm.proveedor] ?? datos.llm.proveedor}
+              {datos.llm.version_ollama ? ` ${datos.llm.version_ollama}` : ''}
+              {datos.llm.hardware.cpu ? ` · ${datos.llm.hardware.cpu}` : ''}
+              {datos.llm.hardware.ram_gb != null ? ` · ${datos.llm.hardware.ram_gb} GB RAM` : ''} · {datos.llm.hardware.gpu ?? 'sin GPU'}
             </p>
           )}
           {datos.lectura && <p className="ultimo lectura">{datos.lectura}</p>}

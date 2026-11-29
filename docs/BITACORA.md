@@ -28,8 +28,8 @@
 - `app/ciclo.py`: `Agente` (iniciar / pausar / detener / liquidar, `ciclo()` idempotente, propuesta validada con pydantic y respaldo a la regla si la externa falla)
   y `Programador` (hilo que revisa cada 5 min si cerró una vela). Precio de ejecución = cierre de la vela cerrada (= apertura de la siguiente en MEXC).
 - API: `/api/estado`, `POST /api/ciclo`, `POST /api/agente/{iniciar,pausar,detener,liquidar}`, `/api/bitacora`; todo privado salvo `/api/salud`.
-- 42 pruebas sin red: Paper (6), riesgo (7), ciclo (8: replay de 25 velas idempotente, reinicio con la misma base restaura la cuenta y no duplica,
-  saldo insuficiente, dato atrasado, MEXC caída, propuesta inválida y LLM caído con respaldo, liquidar), API (5), variables y modelos (7), MEXC (9).
+- 42 pruebas sin red: Paper (6), riesgo (7), ciclo (9: replay de 25 velas idempotente, reinicio con la misma base restaura la cuenta y no duplica,
+  saldo insuficiente, dato atrasado, MEXC caída, propuesta inválida y LLM caído con respaldo, liquidar), API (5), variables y modelos (7), MEXC (8).
 - Ciclo en vivo (24-nov, 14:21 León): vela del 2026-11-23, cierre 61,279.98, estimado −0.27 %, dist_sma20 −10.7 % → mantener en efectivo, 556 ms; repetir → duplicado; sin clave → 401.
 - De los nueve errores del §15 ya quedan demostrados en pruebas: API sin respuesta, dato atrasado, JSON inválido (propuesta), clave incorrecta, saldo insuficiente, evento duplicado, reinicio del backend, botón de detención. Falta Ollama detenido (escalón 3), que ya tiene su ruta de respaldo.
 
@@ -67,7 +67,7 @@
   latencia media, propuestas, rechazadas por motivo, respaldos, coincidencia con la regla); `comprar_y_mantener` con el mismo Paper.
 - `backend/comparar.py`: `--dias` / `--desde` / `--hasta`, `--proveedor ollama|localia`, `--sin-llm`, `--figura`; escribe `datos/comparacion.json` (contrato que lee el panel), `comparacion.csv`, `comparacion_curvas.csv`,
   `docs/evidencia/fig_comparacion.png` y un párrafo de lectura con las cifras. La ventana por defecto (120 días: 2026-07-12 → 2026-11-08) cae dentro de la partición TE del Avance 5, que el modelo nunca vio.
-- Resultado del replay (mismo periodo, 50,000 USDT, costo 0 %): sin LLM +8.95 % (17 operaciones, win rate 47.1 %, drawdown −6.69 %, 11 propuestas cambiadas por el filtro SMA20, 0.4 ms por ciclo);
+- Resultado del replay (mismo periodo, 50,000 USDT, costo 0 %): sin LLM +8.95 % (17 operaciones, win rate 47.1 %, drawdown −6.69 %, 11 propuestas cambiadas por el filtro SMA20, 0.3 ms por ciclo);
   comprar y mantener +17.34 % (drawdown −13.60 %); con LLM (Ollama `llama3.2:3b`, corrida corregida de las 19:18) −2.46 % (25 operaciones, win rate 36.0 %, drawdown −10.34 %, 18 compras bloqueadas por el filtro SMA20, 0 respaldos,
   coincide con la regla en 75.8 % de los ciclos, 6,011 ms por ciclo). El LLM no aporta valor en rendimiento; sí cumple el formato. Lectura completa en `docs/INFORME.md` §8.
 - Hallazgo de la primera corrida con LLM: 39 de 120 ciclos cayeron al respaldo de la regla por un defecto de formato (el JSON de Ollama se cortaba en 200 tokens y la justificación pasaba de 400 caracteres,
@@ -83,6 +83,25 @@
 - Evidencia en `docs/evidencia/`: `ciclo_en_vivo.json`, `estado_en_vivo.json`, `bitacora_en_vivo.json`, `prueba_ollama_en_vivo.json`, `prueba_localia_desde_casa.json`, `fig_comparacion.png`, `errores.md|json`, capturas del panel a 1280 px, en celular y de la ficha del LLM.
 - Se verificó `python -m pytest`: 74 pruebas en verde, sin red.
 
+## 2026-11-29 · revisión, robustez para días prendido y guion de Local IA
+- Revisión de código con dos lectores independientes (backend; panel y docs). Hallazgos corregidos en el backend: la conexión de SQLite la compartían el hilo del
+  programador y la API sin cerrojo (un `commit` de un evento, p. ej. el de un 401, podía confirmar a medias la transacción de `guardar_ciclo`) → `Registro` serializa
+  cada método con un `RLock`; el hilo del programador moría si fallaba hasta el registro del error (base bloqueada, disco lleno) → ahora sobrevive y `/api/estado`
+  trae `programador.vivo` y `ultima_revision_utc`; una vela cuenta como cerrada solo un minuto después de su cierre (reloj local adelantado); `TypeError` dentro del
+  proveedor ya no se clasifica como `propuesta_invalida` sino como `llm`. Pruebas nuevas en `tests/test_robustez.py` (4).
+- Panel: el sondeo cada 5 s ya muestra el error (y cierra sesión si la clave deja de valer) en vez de tragárselo; `salir()` limpia avisos y descarta respuestas en vuelo;
+  al cambiar de proveedor se recarga la ficha del LLM; tipos de `api.ts` alineados con el backend (`prueba` puede ser null; la comparación puede venir de Local IA);
+  422 legibles; `role="alert"`/`"status"` en los avisos; botones de enlace con área táctil. Docs: `PYTHONUTF8=1` en los comandos, secuencia del venv corregida
+  en el informe, 0.3 ms de latencia sin LLM (como el JSON), captura de la comparación listada en la evidencia, conteos de pruebas del escalón 2 corregidos aquí.
+- Nota honesta: la base `backend/datos/agente.db` se creó de nuevo el 28-nov al migrar el esquema, así que el ciclo en vivo del 24-nov solo queda en la bitácora y en la
+  evidencia exportada; en la base en vivo cuenta a partir del 28-nov.
+- Para acumular ciclos sin depender de una ventana abierta: `arrancar_fondo.vbs` (backend oculto, salida en `backend/datos/agente.log`), `instalar_autoarranque.bat`
+  (lanzador en la carpeta Inicio del usuario, sin administrador), `quitar_autoarranque.bat`, `detener_fondo.bat`; `arrancar.bat` detecta el backend ya corriendo y solo
+  abre el panel. El backend quedó corriendo así desde las 13:31 (León) del 29-nov.
+- `backend/probar_localia.py` + `probar_localia.bat`: el guion para la Ibero (dos propuestas al gateway, ciclo con el proveedor cambiado, vuelta a Ollama, evidencia y
+  apartado automático en esta bitácora). Probado con el gateway simulado (`tests/test_probar_localia.py`, 2).
+- Total: 80 pruebas en verde; panel compilado (`tsc -b && vite build`).
+
 ## Siguiente
-- Probar Local IA en la red de la Ibero, al menos dos veces (como pidió el profesor): `GET /api/llm?probar=true&proveedor=localia`, un ciclo con el proveedor cambiado y, si da tiempo, `comparar.py --proveedor localia`; guardar las respuestas en `docs/evidencia/`.
+- Probar Local IA en la red de la Ibero, al menos dos veces (como pidió el profesor): doble clic en `probar_localia.bat` (hace las dos propuestas, el ciclo con el proveedor cambiado, la evidencia y el apartado aquí) y, si da tiempo, `comparar.py --proveedor localia`.
 - Seguir acumulando ciclos en vivo (una vela por día) hasta la entrega del 30-nov / 1-dic y volver a exportar la bitácora.

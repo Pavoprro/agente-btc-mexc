@@ -26,7 +26,7 @@ El agente es individual. Informe de entrega en `docs/INFORME.md`; índice de la 
 | Ciclo | `ciclo.py` + hilo programador | velas → variables → modelo → propuesta validada (pydantic) → riesgo → Paper → registro; revisa cada 5 min si cerró una vela nueva; iniciar / pausar / detener / liquidar |
 | Replay y comparación | `replay.py`, `comparar.py` (+ matplotlib solo para la figura) | el mismo ciclo sobre una ventana de la serie auditada, sin red: sin LLM / con LLM / comprar y mantener (§16) |
 | Seguridad | API key en cabecera `X-API-Key`, `.env` fuera del repo, CORS solo al panel, cada 401 queda en la bitácora | la UI pide la clave al usuario; nada en variables `VITE_*`; la clave de Local IA solo en `.env`; TLS siempre verificado con la CA pública del kit |
-| Pruebas | **pytest** (backend, sin red: Ollama y Local IA se simulan con `httpx.MockTransport`) · **tsc** (tipos del panel) | 74 pruebas: contrato de variables, modelo, validación de velas, autenticación, API, Paper, riesgo, ciclo, LLM, replay y comparación, y los nueve escenarios de corrido |
+| Pruebas | **pytest** (backend, sin red: Ollama y Local IA se simulan con `httpx.MockTransport`) · **tsc** (tipos del panel) | 80 pruebas: contrato de variables, modelo, validación de velas, autenticación, API, Paper, riesgo, ciclo, LLM, replay y comparación, los nueve escenarios de corrido, la prueba de Local IA y la robustez para días prendido (cerrojo de SQLite entre hilos, programador que no muere, margen al cierre de la vela) |
 
 ## Arquitectura
 
@@ -55,6 +55,24 @@ pestaña y la borra de la barra). Para apagarlo, cierra la ventana negra. Necesi
 
 Sin Ollama el agente arranca igual y decide solo con la regla (la ficha del LLM lo dice). Para que proponga el LLM, sigue la sección siguiente.
 
+### Dejarlo prendido días (ciclos en vivo)
+
+El ciclo corre cuando cierra la vela diaria (00:00 UTC, 18:00 en León), así que el backend tiene que estar vivo a esa hora. Para no depender de una ventana abierta:
+
+| Archivo | Qué hace |
+|---|---|
+| `arrancar_fondo.vbs` | arranca el backend oculto, sin navegador ni recompilar (salida en `backend/datos/agente.log`); si ya está corriendo no hace nada |
+| `instalar_autoarranque.bat` | copia un lanzador a la carpeta Inicio del usuario (igual que hace Ollama) y lo arranca ya: el agente vuelve solo cada vez que inicias sesión. Sin permisos de administrador |
+| `quitar_autoarranque.bat` | quita ese lanzador |
+| `detener_fondo.bat` | apaga el backend en segundo plano (la cuenta Paper queda en SQLite y se restaura al volver) |
+| `arrancar.bat` | si detecta el backend ya corriendo, solo abre el panel con la clave puesta |
+
+`GET /api/estado` trae `programador.vivo` y `ultima_revision_utc`: si `vivo` es `false`, el hilo murió y no se van a procesar velas (en las pruebas se verifica que sobrevive aunque ni la bitácora se deje escribir). Si la laptop estuvo dormida, al despertar procesa la última vela cerrada si tiene menos de 36 h; si no, lo registra como dato atrasado y no decide.
+
+### Probar Local IA en la Ibero (`probar_localia.bat`)
+
+Conectado a la red de la escuela, doble clic en `probar_localia.bat`: pide dos propuestas al gateway del profesor con el pronóstico real, cambia el proveedor activo a `localia`, intenta un ciclo (si la vela de hoy ya se procesó, lo dice y no la repite), regresa a `ollama`, escribe `docs/evidencia/prueba_localia_ibero.json` y agrega el apartado a `docs/BITACORA.md`. Opciones: `--veces 3`, `--sin-ciclo`, `--sin-bitacora`. Si responde 401, revisar `LOCALIA_CLAVE` en `backend/.env`.
+
 ## El LLM local (Ollama) y la segunda opción (Local IA)
 
 1. Instalar Ollama: `winget install Ollama.Ollama` (o el instalador de https://ollama.com). Queda escuchando en http://127.0.0.1:11434.
@@ -75,7 +93,7 @@ cd backend
 python -m venv .venv && source .venv/Scripts/activate     # en Windows con Git Bash; en Linux/mac: source .venv/bin/activate
 pip install -r requirements.txt    # añade -r requirements-dev.txt si quieres la figura de la comparación (matplotlib)
 python modelo/exportar.py          # regenera modelo/v1 y v2 y comprueba que reproducen el RMSE de VA de la práctica (v1 0.024277, v2 0.024243)
-python -m pytest                   # 74 pruebas, sin red (Ollama y Local IA simulados)
+python -m pytest                   # 80 pruebas, sin red (Ollama y Local IA simulados)
 cp .env.example .env               # poner API_KEY (mínimo 16 caracteres) y, si hay Ollama, LLM_MODELO; el .env no se sube
 uvicorn app.main:crear_app --factory --port 8765      # API en /api/*, docs en /docs; si existe frontend/dist sirve el panel en /
 ```
@@ -108,10 +126,10 @@ Exportar la bitácora (evidencia): `curl -H "X-API-Key: <tu clave>" "localhost:8
 
 ```bash
 cd backend
-python comparar.py --dias 120 --figura             # sin LLM / con LLM (proveedor activo) / comprar y mantener sobre los últimos 120 días de la serie auditada
-python comparar.py --dias 120 --proveedor localia  # la estrategia con LLM con el servidor del profesor (solo en la Ibero)
-python comparar.py --dias 120 --sin-llm --figura   # sin Ollama: solo dos estrategias y el motivo en el JSON
-python demostrar_errores.py                        # provoca los nueve errores uno por uno (sin red) y escribe docs/evidencia/errores.md y errores.json
+PYTHONUTF8=1 python comparar.py --dias 120 --figura             # sin LLM / con LLM (proveedor activo) / comprar y mantener sobre los últimos 120 días de la serie auditada
+PYTHONUTF8=1 python comparar.py --dias 120 --proveedor localia  # la estrategia con LLM con el servidor del profesor (solo en la Ibero)
+PYTHONUTF8=1 python comparar.py --dias 120 --sin-llm --figura   # sin Ollama: solo dos estrategias y el motivo en el JSON
+PYTHONUTF8=1 python demostrar_errores.py                        # provoca los nueve errores uno por uno (sin red) y escribe docs/evidencia/errores.md y errores.json
 ```
 `comparar.py` escribe `datos/comparacion.json` (lo lee el panel por `GET /api/comparacion`), `comparacion.csv`, `comparacion_curvas.csv` y, con
 `--figura`, `docs/evidencia/fig_comparacion.png`. Con `--dias 120` la ventana es 2026-07-12 → 2026-11-08, dentro de la partición TE del Avance 5

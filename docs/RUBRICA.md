@@ -1,6 +1,6 @@
 # Rúbrica del proyecto final (§16 del protocolo) y dónde queda cada cosa
 
-Estado al 28-nov-2026. Las pruebas se corren con `cd backend && python -m pytest` (74 pruebas, sin red). "Listo" quiere decir que está
+Estado al 29-nov-2026. Las pruebas se corren con `cd backend && python -m pytest` (80 pruebas, sin red). "Listo" quiere decir que está
 implementado, probado y con evidencia en el repo; lo parcial se dice tal cual.
 
 | Criterio | Subcriterio (puntos) | Dónde | Estado |

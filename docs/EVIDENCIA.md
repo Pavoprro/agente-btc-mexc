@@ -8,7 +8,7 @@ registra los 401 sin guardar la clave recibida y los JSON del LLM no incluyen ca
 
 | Qué | Dónde | Qué demuestra |
 |---|---|---|
-| 74 pruebas en verde | `backend/tests/` · correr `cd backend && python -m pytest` | contrato de variables y modelos (7), velas de MEXC (8), Paper (6), riesgo (7), ciclo (9), API (5), LLM con Ollama y Local IA simulados (25), replay y comparación (6), los nueve escenarios de corrido (1: `test_errores.py`). Ollama y Local IA se simulan con `httpx.MockTransport`, así que las pruebas no dependen de que estén instalados |
+| 80 pruebas en verde | `backend/tests/` · correr `cd backend && python -m pytest` | contrato de variables y modelos (7), velas de MEXC (8), Paper (6), riesgo (7), ciclo (9), API (5), LLM con Ollama y Local IA simulados (25), replay y comparación (6), los nueve escenarios de corrido (1: `test_errores.py`), el guion de la prueba de Local IA (2: `test_probar_localia.py`), robustez para días prendido (4: `test_robustez.py`). Ollama y Local IA se simulan con `httpx.MockTransport`, así que las pruebas no dependen de que estén instalados |
 | Listado de pruebas por archivo | `docs/INFORME.md`, anexo A | mapa de cada escenario del §15 a su prueba |
 
 ## 2. Comparación de estrategias (§16) — replay
@@ -63,6 +63,7 @@ Las genera el orquestador al final del 28-nov con el backend sirviendo `frontend
 | `panel_1280.png` | el panel completo a 1280 px: pronóstico, ficha del agente con el último ciclo (chip de fuente LLM y justificación), bitácora, errores controlados, comparación |
 | `panel_500.png` | el mismo panel en ancho de celular (las tablas se desplazan en horizontal sin romper la página) |
 | `panel_llm.png` | la ficha del LLM: Ollama local y Local IA con punto verde/rojo, pestañas, hardware, "Probar el LLM ahora" |
+| `panel_comparacion.png` | el último ciclo con la propuesta del LLM, los errores controlados y la sección "Comparación de estrategias" (tabla, curvas y lectura); es la captura que incrusta `docs/INFORME.md` |
 
 ## 7. Modelo y datos de la práctica
 

@@ -177,10 +177,10 @@ export interface Bitacora {
   eventos: { creado_utc: string; tipo: string; detalle: string }[]
 }
 
-/** GET /api/llm (privado): lo mismo que salud.llm más los modelos instalados y, si se pidió, una propuesta de prueba. */
+/** GET /api/llm (privado): lo mismo que salud.llm más los modelos instalados y, si se pidió, una propuesta de prueba (null con probar=false). */
 export type InfoLlm = Salud['llm'] & {
   modelos_instalados: string[]
-  prueba: { proveedor?: string; modelo?: string; accion?: Accion; justificacion?: string; latencia_ms?: number; error?: string }
+  prueba: { proveedor?: string; modelo?: string; accion?: Accion; justificacion?: string; latencia_ms?: number; error?: string } | null
 }
 
 export type ClaveEstrategia = 'sin_llm' | 'con_llm' | 'comprar_y_mantener'
@@ -214,7 +214,8 @@ export interface Comparacion {
   ventana: { desde: string; hasta: string; dias: number; fuente: string }
   capital_inicial: number
   costo: number
-  llm: { modelo: string; version_ollama: string; hardware: HardwareLlm } | null
+  /** Proveedor con el que se corrió la estrategia con LLM; version_ollama y ram_gb pueden venir null (Local IA no reporta versión ni hardware). */
+  llm: { proveedor: string; modelo: string; version_ollama: string | null; hardware: { cpu: string; ram_gb: number | null; gpu: string | null } } | null
   estrategias: Estrategia[]
   lectura: string
   con_llm_omitida?: string
@@ -273,7 +274,11 @@ async function pedir<T>(ruta: string, clave?: string, metodo: 'GET' | 'POST' = '
     throw new ErrorApi(0, 'No hay conexión con el backend. Arranca arrancar.bat o uvicorn en el puerto 8765.')
   }
   const cuerpo = await r.json().catch(() => ({}))
-  if (!r.ok) throw new ErrorApi(r.status, cuerpo.detail ?? r.statusText)
+  if (!r.ok) {
+    // FastAPI manda detail como texto; en un 422 de validación es una lista de objetos, que se serializa para no perder el motivo.
+    const detalle: unknown = cuerpo.detail
+    throw new ErrorApi(r.status, detalle == null ? r.statusText : typeof detalle === 'string' ? detalle : JSON.stringify(detalle))
+  }
   return cuerpo as T
 }
 

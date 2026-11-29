@@ -13,7 +13,7 @@
 
 Construí un agente que, cada vez que cierra una vela diaria de BTC/USDT en MEXC, consulta el modelo de regresión de la práctica (versión final v2 del Avance 5), le pide una propuesta a un LLM que corre en mi laptop con Ollama, la valida contra un esquema cerrado, la pasa por seis controles deterministas de riesgo, la ejecuta en un simulador propio (Paper, 50,000 USDT, costo 0 %) y deja todo en SQLite. El panel en React + TypeScript muestra la decisión, controla el agente (iniciar, pausar, detener, liquidar) y enseña la bitácora, los nueve errores del §15 y la comparación del §16. No existe ninguna ruta hacia órdenes reales.
 
-Lo que entrego, en cifras: 74 pruebas automatizadas sin red; dos proveedores de LLM intercambiables sin reiniciar (Ollama local `llama3.2:3b`, probado en vivo, y Local IA, el servidor del profesor, probado solo con transporte simulado porque desde casa no responde); dos ciclos en vivo contra MEXC (24 y 28 de noviembre); un replay de 120 ciclos por estrategia sobre la partición TE, con sin LLM +8.95 %, comprar y mantener +17.34 % y con LLM −2.46 %; y los nueve errores provocados y registrados. La conclusión honesta es la misma que en la práctica: el modelo no supera al pronóstico cero en TE, así que el agente es un ejercicio de ingeniería del ciclo completo con controles, no una estrategia rentable; el LLM de 3B cumple el contrato de formato (0 respaldos en 120 ciclos) pero no aporta valor en rendimiento: se aparta de la regla en uno de cada cuatro ciclos y le va peor.
+Lo que entrego, en cifras: 80 pruebas automatizadas sin red; dos proveedores de LLM intercambiables sin reiniciar (Ollama local `llama3.2:3b`, probado en vivo, y Local IA, el servidor del profesor, probado solo con transporte simulado porque desde casa no responde); dos ciclos en vivo contra MEXC (24 y 28 de noviembre); un replay de 120 ciclos por estrategia sobre la partición TE, con sin LLM +8.95 %, comprar y mantener +17.34 % y con LLM −2.46 %; y los nueve errores provocados y registrados. La conclusión honesta es la misma que en la práctica: el modelo no supera al pronóstico cero en TE, así que el agente es un ejercicio de ingeniería del ciclo completo con controles, no una estrategia rentable; el LLM de 3B cumple el contrato de formato (0 respaldos en 120 ciclos) pero no aporta valor en rendimiento: se aparta de la regla en uno de cada cuatro ciclos y le va peor.
 
 ## 2. De dónde viene el modelo
 
@@ -89,6 +89,8 @@ Control humano: *Iniciar* (modo activo: el ciclo corre solo cuando cierra una ve
 
 SQLite en `backend/datos/agente.db` (fuera del repo) con cinco tablas: `estado` (modo, cuenta, última vela), `ciclos` (un renglón por vela con cierre, variables, estimado, propuesta, fuente, justificación, acción, motivo, bloqueos, orden, cuenta, latencia, modelo, `llm`, `llm_ms`, `respuesta_llm`), `ordenes`, `errores` (tipo `datos` / `llm` / `propuesta_invalida` / `paper` / `programador`) y `eventos` (cambios de modo, arranque, llm, liquidar, `acceso_rechazado`). `fecha_vela` es clave primaria de `ciclos` y el ciclo, la orden y la cuenta se escriben en una sola transacción: si la vela ya existe, no se escribe nada y la API responde `duplicado`. Al reiniciar, el `Agente` restaura la cuenta y el último precio desde la base y registra el evento `arranque`; las columnas nuevas del escalón 3 se agregan con `ALTER TABLE` sin perder datos. Pruebas: reinicio con la misma base no duplica; replay de 25 velas repetido no cambia nada; la migración sobre una base vieja funciona.
 
+Para dejarlo prendido días (revisión del 29-nov): el hilo del programador y la API comparten una sola conexión a SQLite, así que `Registro` serializa cada método con un cerrojo (sin él, el `commit` de un evento desde otro hilo, por ejemplo un 401, podía confirmar a medias la transacción del ciclo); el hilo sobrevive aunque ni la tabla de errores se deje escribir y `/api/estado` reporta si sigue vivo y cuándo revisó por última vez; y una vela cuenta como cerrada solo un minuto después de su cierre, por si el reloj de la laptop va adelantado respecto a MEXC.
+
 ## 7. Los nueve errores del §15
 
 Los provoca uno por uno `backend/demostrar_errores.py` (sin red) y deja la salida en `docs/evidencia/errores.md` y `errores.json`; el detalle de cada uno está en `docs/ERRORES.md`. Resumen:
@@ -109,11 +111,11 @@ En los nueve casos hay mensaje útil, registro y ninguna operación indebida. El
 
 ## 8. Evaluación (§16): sin LLM, con LLM y comprar y mantener
 
-**Diseño.** `replay.py` recorre una ventana de la serie auditada (cierres diarios de MEXC hasta el corte del Avance 5) vela por vela con el mismo `Agente.ciclo()`, el mismo Paper y el mismo riesgo que corren en vivo, sobre un registro en memoria; al final liquida al último cierre para comparar en efectivo (§9). Las tres estrategias usan el mismo periodo y los mismos costos. Ventana: **120 días, 2026-07-12 → 2026-11-08**, dentro de la partición TE (2025-08-20 → 2026-11-07), que el modelo nunca vio. Es replay y así se identifica; nada de esto toca la base de la conexión en vivo.
+**Diseño.** `replay.py` recorre una ventana de la serie auditada (cierres diarios de MEXC hasta el corte del Avance 5) vela por vela con el mismo `Agente.ciclo()`, el mismo Paper y el mismo riesgo que corren en vivo, sobre un registro en memoria; al final liquida al último cierre para comparar en efectivo (§9). Las tres estrategias usan el mismo periodo y los mismos costos. Ventana: **120 días, 2026-07-12 → 2026-11-08**, dentro de la partición TE (2025-08-20 → 2026-11-07 como fechas de emisión; cada vela apunta al cierre del día siguiente, así que el 2026-11-08 es la última fecha objetivo de TE), que el modelo nunca vio. Es replay y así se identifica; nada de esto toca la base de la conexión en vivo.
 
 | Estrategia | Rendimiento neto | Patrimonio final | Drawdown máx. | Win rate | Operaciones | Latencia media / ciclo | Rechazadas por riesgo | Respaldos | Coincide con la regla |
 |---|---|---|---|---|---|---|---|---|---|
-| Sin LLM (regla C + riesgo) | **+8.95 %** | 54,475.79 | −6.69 % | 47.1 % | 17 | 0.4 ms | 11 (filtro SMA20) | — | — |
+| Sin LLM (regla C + riesgo) | **+8.95 %** | 54,475.79 | −6.69 % | 47.1 % | 17 | 0.3 ms | 11 (filtro SMA20) | — | — |
 | Con LLM (Ollama `llama3.2:3b` + riesgo) | **−2.46 %** | 48,772.45 | −10.34 % | 36.0 % | 25 | 6,011 ms | 18 (filtro SMA20) | 0 | 75.8 % |
 | Comprar y mantener | **+17.34 %** | 58,670.74 | −13.60 % | 100 % (1 op.) | 1 | 0 | 0 | — | — |
 
@@ -149,21 +151,21 @@ Los ciclos en vivo son pocos porque la vela es diaria y no la aceleré para apar
 
 ## 11. Reproducibilidad en cinco pasos
 
-1. Clonar el repo. En Windows, doble clic en `arrancar.bat` (crea el entorno, exporta el modelo, genera `backend/.env` con una clave, compila el panel y abre http://localhost:8765). A mano: `cd backend && python -m venv .venv && pip install -r requirements.txt && python modelo/exportar.py`, `cp .env.example .env` con `API_KEY`, `uvicorn app.main:crear_app --factory --port 8765`; `cd frontend && npm install && npm run build`.
+1. Clonar el repo. En Windows, doble clic en `arrancar.bat` (crea el entorno, exporta el modelo, genera `backend/.env` con una clave, compila el panel y abre http://localhost:8765). A mano: `cd backend && python -m venv .venv && source .venv/Scripts/activate && pip install -r requirements.txt && python modelo/exportar.py` (en Linux/mac: `source .venv/bin/activate`), `cp .env.example .env` con `API_KEY`, `uvicorn app.main:crear_app --factory --port 8765`; `cd frontend && npm install && npm run build`.
 2. LLM: `winget install Ollama.Ollama` (o ollama.com), `ollama pull llama3.2:3b`, `LLM_MODELO=llama3.2:3b` en `backend/.env`; reiniciar. Opcional: `LOCALIA_CLAVE` para el servidor del profesor (solo en la Ibero).
-3. Pruebas: `cd backend && python -m pytest` → 74 en verde, sin red.
-4. Comparación y errores: `python comparar.py --dias 120 --figura` (≈ 12 min con Ollama; `--sin-llm` sin él) y `python demostrar_errores.py`.
+3. Pruebas: `cd backend && python -m pytest` → 80 en verde, sin red.
+4. Comparación y errores: `PYTHONUTF8=1 python comparar.py --dias 120 --figura` (≈ 12 min con Ollama; `--sin-llm` sin él) y `PYTHONUTF8=1 python demostrar_errores.py` (el `PYTHONUTF8=1` evita el error de codificación de la consola de Windows).
 5. Panel: *Iniciar*, *Correr un ciclo ahora*, ficha del LLM con *Probar el LLM ahora*, secciones de bitácora, errores controlados y comparación. Exportar evidencia con `GET /api/bitacora?n=500` y `GET /api/estado`.
 
 ## 12. Pendientes y qué cambiaría
 
-- **Local IA en vivo**: probarla en la red de la Ibero al menos dos veces (`/api/llm?probar=true&proveedor=localia`, un ciclo con el proveedor cambiado y, si da tiempo, `comparar.py --proveedor localia`) y guardar las respuestas en `docs/evidencia/`.
-- **Más ciclos en vivo**: uno por día hasta la entrega; volver a exportar la bitácora.
+- **Local IA en vivo**: probarla en la red de la Ibero al menos dos veces con `probar_localia.bat` (dos propuestas por `/api/llm?probar=true&proveedor=localia`, un ciclo con el proveedor cambiado y vuelta a Ollama; deja `docs/evidencia/prueba_localia_ibero.json` y el apartado en la bitácora) y, si da tiempo, `comparar.py --proveedor localia` y guardar las respuestas en `docs/evidencia/`.
+- **Más ciclos en vivo**: uno por día hasta la entrega; el backend queda en segundo plano con `instalar_autoarranque.bat` (lanzador en la carpeta Inicio, como Ollama) para no perder el cierre de las 00:00 UTC; volver a exportar la bitácora.
 - Qué cambiaría con más tiempo: un modelo que sí supere al cero (sin él, nada aguas abajo mejora); varias ventanas de replay o remuestreo por bloques para que la comparación tenga alguna dispersión y no una sola trayectoria; un LLM más grande (en Local IA, `qwen2.5-coder:14b`) para ver si la justificación mejora, sin esperar que mejore el rendimiento; costo distinto de cero y un supuesto de deslizamiento explícito; y probar la fila "Con LLM" con más de un prompt, porque con temperatura 0 el resultado depende por completo de cómo se le pide.
 
 ---
 
-## Anexo A · Pruebas por archivo (74)
+## Anexo A · Pruebas por archivo (80)
 
 | Archivo | Pruebas |
 |---|---|
@@ -176,6 +178,8 @@ Los ciclos en vivo son pocos porque la vela es diaria y no la aceleré para apar
 | `test_llm.py` (25; 19 funciones, dos parametrizadas) | `test_propuesta_valida_del_llm_pasa_por_riesgo_y_se_registra`, `test_ollama_detenido_cae_a_la_regla_y_registra_error_llm`, `test_respuesta_fuera_de_esquema_es_propuesta_invalida`, `test_tiempo_agotado_es_error_llm`, `test_modelo_no_instalado_dice_ollama_pull`, `test_el_llm_no_ve_claves_ni_limites_y_authorization_solo_con_clave`, `test_salud_y_api_llm`, `test_sin_llm_configurado_salud_informa_igual_y_api_llm_lo_dice`, `test_comparacion_devuelve_el_json_cuando_existe`, `test_401_deja_evento_acceso_rechazado`, `test_hardware_nunca_falla`, `test_migracion_agrega_columnas_a_base_vieja`, `test_localia_propuesta_valida_con_vallas_json`, `test_localia_401_es_error_llm_que_dice_revisar_la_clave`, `test_localia_sin_conexion_es_error_llm`, `test_localia_payload_openai_sin_claves_ni_limites_y_con_bearer`, `test_selector_cambia_de_proveedor_y_rechaza_desconocidos`, `test_api_cambia_proveedor_y_registra_evento`, `test_cert_relativo_se_resuelve_respecto_a_backend` |
 | `test_comparar.py` (6) | `test_velas_hasta_arma_la_ventana_validada`, `test_replay_sin_llm_de_30_velas`, `test_replay_con_propuesta_externa`, `test_comprar_y_mantener_reproduce_el_rendimiento_del_precio`, `test_max_drawdown`, `test_comparar_py_escribe_json_y_csv_sin_llm` |
 | `test_errores.py` (1) | `test_los_nueve_escenarios_del_15_dan_ok` (corre `demostrar_errores.py` dentro de pytest y exige 9 de 9 OK) |
+| `test_probar_localia.py` (2) | `test_probar_localia_dos_veces_ciclo_idempotente_y_evidencia_sin_clave`, `test_probar_localia_gateway_caido_no_cambia_proveedor` (el guion de la prueba en la Ibero, con el gateway simulado) |
+| `test_robustez.py` (4) | `test_registro_serializa_hilos_y_no_confirma_a_medias`, `test_programador_sobrevive_si_ni_la_bitacora_se_deja_escribir`, `test_estado_informa_si_el_programador_vive`, `test_vela_cuenta_como_cerrada_solo_un_minuto_despues` |
 
 ## Anexo B · Endpoints
 

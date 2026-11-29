@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import httpx
 
 DIA_MS = 86_400_000
+MARGEN_CIERRE_MS = 60_000      # una vela cuenta como cerrada solo un minuto después de su cierre: si el reloj local va adelantado, no se toma un cierre provisional
 
 
 class ErrorDatos(Exception):
@@ -80,7 +81,7 @@ def validar(crudo: list, simbolo: str, intervalo: str, ahora_ms: int, max_antigu
     if not simbolo.isalnum():
         raise ErrorDatos(f"símbolo inválido: {simbolo!r}")
     velas = [_parsear(f) for f in crudo]
-    cerradas = [v for v in velas if v.cierre_ms <= ahora_ms]
+    cerradas = [v for v in velas if v.cierre_ms + MARGEN_CIERRE_MS <= ahora_ms]   # con margen: el reloj de la laptop puede ir adelantado
     if len(cerradas) < minimo:
         raise ErrorDatos(f"solo hay {len(cerradas)} velas cerradas; el modelo necesita {minimo} cierres consecutivos")
     for a, b in zip(cerradas, cerradas[1:]):

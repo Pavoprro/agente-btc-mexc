@@ -91,28 +91,41 @@ export default function App() {
     }
   }, [])
 
-  const refrescar = useCallback(async (k: string) => {
-    const [e, b] = await Promise.all([api.estado(k), api.bitacora(k, ENTRADAS_BITACORA)])
-    setEstado(e)
-    setBitacora(b)
-  }, [])
+  /** Si la clave con la que se pidió ya no es la vigente (se salió o se cambió), la respuesta se descarta: no pinta datos de una sesión cerrada. */
+  const vigente = useCallback((k: string) => claveRef.current === k, [])
+
+  const refrescar = useCallback(
+    async (k: string) => {
+      const [e, b] = await Promise.all([api.estado(k), api.bitacora(k, ENTRADAS_BITACORA)])
+      if (!vigente(k)) return
+      setEstado(e)
+      setBitacora(b)
+    },
+    [vigente],
+  )
 
   /** La comparación se carga una vez al entrar y con el botón "Actualizar"; 404 = todavía no se corre comparar.py. */
-  const cargarComparacion = useCallback(async (k: string) => {
-    setEstadoComparacion('cargando')
-    setErrorComparacion('')
-    try {
-      setComparacion(await api.comparacion(k))
-      setEstadoComparacion('ok')
-    } catch (e) {
-      setComparacion(null)
-      if (e instanceof ErrorApi && e.status === 404) setEstadoComparacion('sin')
-      else {
-        setEstadoComparacion('error')
-        setErrorComparacion(explicarError(e))
+  const cargarComparacion = useCallback(
+    async (k: string) => {
+      setEstadoComparacion('cargando')
+      setErrorComparacion('')
+      try {
+        const c = await api.comparacion(k)
+        if (!vigente(k)) return
+        setComparacion(c)
+        setEstadoComparacion('ok')
+      } catch (e) {
+        if (!vigente(k)) return
+        setComparacion(null)
+        if (e instanceof ErrorApi && e.status === 404) setEstadoComparacion('sin')
+        else {
+          setEstadoComparacion('error')
+          setErrorComparacion(explicarError(e))
+        }
       }
-    }
-  }, [])
+    },
+    [vigente],
+  )
 
   const entrar = useCallback(
     async (k: string) => {
@@ -121,29 +134,34 @@ export default function App() {
         return
       }
       guardarClave(k)
+      claveRef.current = k
       setCargando(true)
       setError('')
       try {
         await refrescar(k)
+        if (!vigente(k)) return
         setAutenticado(true)
         cargarComparacion(k)
         api
           .llm(k, false)
-          .then(setInfoLlm)
-          .catch(() => setInfoLlm(null)) // el backend viejo no expone /api/llm: la ficha vive con lo que trae /api/salud
-        setPron(await api.pronostico(k))
+          .then((info) => vigente(k) && setInfoLlm(info))
+          .catch(() => vigente(k) && setInfoLlm(null)) // el backend viejo no expone /api/llm: la ficha vive con lo que trae /api/salud
+        const p = await api.pronostico(k)
+        if (!vigente(k)) return
+        setPron(p)
         setConsultadoA(new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }))
       } catch (e) {
+        if (!vigente(k)) return
         if (e instanceof ErrorApi && e.status === 401) {
           setAutenticado(false)
           setPron(null)
         }
         setError(explicarError(e))
       } finally {
-        setCargando(false)
+        if (vigente(k)) setCargando(false)
       }
     },
-    [refrescar, cargarComparacion],
+    [refrescar, cargarComparacion, vigente],
   )
 
   async function accion(nombre: 'iniciar' | 'pausar' | 'detener' | 'liquidar' | 'ciclo') {
@@ -192,10 +210,13 @@ export default function App() {
   async function cambiarProveedor(nombre: NombreProveedor) {
     setCambiandoLlm(true)
     setErrorLlm('')
+    const k = claveRef.current
     try {
-      await api.llmProveedor(claveRef.current, nombre)
+      await api.llmProveedor(k, nombre)
       await cargarSalud()
-      setInfoLlm(null)
+      // Recarga la ficha del proveedor nuevo sin probarlo (probar=false); si /api/llm falla, la ficha vive con lo que trae /api/salud.
+      const info = await api.llm(k, false).catch(() => null)
+      if (vigente(k)) setInfoLlm(info)
     } catch (e) {
       setErrorLlm(e instanceof ErrorApi && e.status === 404 ? 'Este backend todavía no permite cambiar de proveedor.' : explicarError(e))
     } finally {
@@ -203,17 +224,26 @@ export default function App() {
     }
   }
 
-  function salir() {
+  /** Cierra la sesión y limpia todo lo que dependía de la clave, avisos incluidos; claveRef se vacía de inmediato para que las peticiones en vuelo se descarten. */
+  const salir = useCallback(() => {
     olvidarClave()
+    claveRef.current = ''
     setClave('')
     setAutenticado(false)
+    setCargando(false)
     setPron(null)
     setEstado(null)
     setBitacora(null)
     setInfoLlm(null)
     setComparacion(null)
     setEstadoComparacion('sin')
-  }
+    setErrorComparacion('')
+    setError('')
+    setAviso('')
+    setErrorLlm('')
+    setDuplicados(0)
+    setTextoDuplicado('')
+  }, [])
 
   useEffect(() => {
     ;(async () => {
@@ -227,11 +257,17 @@ export default function App() {
   useEffect(() => {
     if (!autenticado) return
     const id = setInterval(() => {
-      refrescar(claveRef.current).catch(() => {})
+      const k = claveRef.current
+      refrescar(k).catch((e) => {
+        if (!vigente(k)) return
+        // Un 401 en el sondeo significa que la clave dejó de valer (p. ej. cambió el .env): se cierra la sesión y se explica.
+        if (e instanceof ErrorApi && e.status === 401) salir()
+        setError(explicarError(e))
+      })
       cargarSalud()
     }, 60_000)
     return () => clearInterval(id)
-  }, [autenticado, refrescar, cargarSalud])
+  }, [autenticado, refrescar, cargarSalud, salir, vigente])
 
   const rendimientoHoy = pron ? (pron.variables.r_lag0 ?? 0) : 0
   const rango = pron ? (pron.maximo - pron.minimo) / pron.apertura : 0
@@ -271,7 +307,19 @@ export default function App() {
         )}
       </header>
 
-      {sinBackend ? <p className="aviso rojo-texto">{sinBackend}</p> : error ? <p className="aviso rojo-texto">{error}</p> : aviso ? <p className="aviso">{aviso}</p> : null}
+      {sinBackend ? (
+        <p className="aviso rojo-texto" role="alert">
+          {sinBackend}
+        </p>
+      ) : error ? (
+        <p className="aviso rojo-texto" role="alert">
+          {error}
+        </p>
+      ) : aviso ? (
+        <p className="aviso" role="status">
+          {aviso}
+        </p>
+      ) : null}
 
       <section className={`hero${pron ? '' : ' vacio'}`}>
         <article className="numero">

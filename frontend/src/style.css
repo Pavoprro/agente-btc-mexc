@@ -33,7 +33,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .acceso input { width: 240px; max-width: 55vw; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--linea); background: var(--fondo-2); color: var(--texto); font: 500 0.92rem var(--mono); letter-spacing: 0.08em; }
 .acceso input::placeholder { font-family: var(--sans); letter-spacing: 0; color: var(--suave); }
 button { font: 600 0.9rem var(--sans); padding: 9px 16px; min-height: 40px; border-radius: 8px; border: 1px solid transparent; background: var(--texto); color: var(--fondo); cursor: pointer; }
-button:disabled { opacity: 0.55; cursor: progress; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
 button.fantasma { background: transparent; color: var(--texto); border-color: var(--linea); }
 
 .aviso { margin: 14px 0 0; padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(242, 122, 99, 0.4); background: rgba(242, 122, 99, 0.08); font-size: 0.92rem; }
@@ -105,7 +105,6 @@ footer { margin-top: 26px; font-size: 0.78rem; color: var(--suave); line-height:
 .punto.gris { background: var(--suave); }
 .botones { display: flex; gap: 8px; flex-wrap: wrap; }
 button.peligro { background: transparent; color: var(--baja); border-color: rgba(242, 122, 99, 0.5); }
-button:disabled { cursor: not-allowed; }
 .cuenta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
 .cuenta .dato { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 10px; min-width: 0; }
 .cuenta .etiqueta { font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); }
@@ -133,8 +132,7 @@ button:disabled { cursor: not-allowed; }
 .chip.respaldo { color: var(--ambar); border-color: rgba(242, 193, 78, 0.4); }
 .ultimo-ciclo { display: grid; gap: 8px; }
 .ultimo.justificacion { color: var(--texto); padding: 10px 14px; border-left: 2px solid var(--linea); }
-button.enlace { background: none; border: 0; padding: 0; min-height: 0; font: 500 0.78rem var(--sans); color: var(--foco); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-button.enlace:disabled { cursor: not-allowed; }
+button.enlace { background: none; border: 0; padding: 4px 0; min-height: 24px; font: 500 0.78rem var(--sans); color: var(--foco); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .bitacora tr.detalle td { white-space: normal; font-family: var(--sans); color: var(--texto); background: rgba(34, 48, 74, 0.25); padding: 10px 14px 12px; }
 .bitacora tr.detalle p { margin: 0 0 6px; line-height: 1.5; overflow-wrap: anywhere; }
 .bitacora tr.detalle p:last-child { margin-bottom: 0; }

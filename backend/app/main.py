@@ -97,7 +97,7 @@ def crear_app(cfg: Config | None = None, modelo: Modelo | None = None, obtener_v
 
     @api.get("/estado", tags=["privado"], dependencies=privado)
     def estado():
-        return agente.estado()
+        return {**agente.estado(), "programador": programador.info() if programador else None}
 
     @api.post("/ciclo", tags=["privado"], dependencies=privado)
     def ciclo(forzar: bool = False):

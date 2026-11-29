@@ -1,7 +1,7 @@
 """Persistencia en SQLite (§15 paso 6 y 7): estado de la cuenta y del agente, un renglón por vela procesada (clave única →
 no se procesa dos veces la misma vela, ni tras un reinicio), órdenes Paper, patrimonio diario, errores y eventos de control.
 Todo lo que el panel muestra sale de aquí."""
-import json, os, sqlite3
+import functools, json, os, sqlite3, threading
 from datetime import datetime, timezone
 
 from .paper import Cuenta
@@ -33,6 +33,7 @@ def ahora_utc() -> str:
 
 class Registro:
     def __init__(self, ruta: str, capital_inicial: float):
+        self._cerrojo = threading.RLock()                 # una sola conexión compartida por el hilo del programador y la API: cada método entra solo
         if ruta != ":memory:":
             os.makedirs(os.path.dirname(os.path.abspath(ruta)), exist_ok=True)
         self.con = sqlite3.connect(ruta, check_same_thread=False)
@@ -144,3 +145,18 @@ class Registro:
 
     def cerrar(self):
         self.con.close()
+
+
+def _sincronizado(metodo):
+    """Serializa el acceso a la conexión: sin esto, un commit() de otro hilo (p. ej. el evento de un 401) confirmaría a medias la transacción
+    de guardar_ciclo (ciclo insertado, estado de la cuenta sin actualizar)."""
+    @functools.wraps(metodo)
+    def envuelto(self, *args, **kwargs):
+        with self._cerrojo:
+            return metodo(self, *args, **kwargs)
+    return envuelto
+
+
+for _nombre in ("estado", "cuenta", "guardar_cuenta", "modo", "cambiar_modo", "evento", "error", "ciclo_existe", "guardar_ciclo",
+                "guardar_orden", "ciclos", "ultimo_ciclo", "ordenes", "errores", "eventos", "conteos", "cerrar"):
+    setattr(Registro, _nombre, _sincronizado(getattr(Registro, _nombre)))
