@@ -102,6 +102,17 @@
   apartado automático en esta bitácora). Probado con el gateway simulado (`tests/test_probar_localia.py`, 2).
 - Total: 80 pruebas en verde; panel compilado (`tsc -b && vite build`).
 
+## 2026-11-30 · Local IA (servidor del profesor) probada en la red de la Ibero con `probar_localia.py`
+- Ciclo en vivo del 29-nov, procesado solo por el backend en segundo plano a las 00:05 UTC del 30-nov (sin ventana abierta, que era la idea de dejarlo prendido el 29): vela del 2026-11-29, cierre 60,015.69, estimado −0.319 %, dist_sma20 −5.77 %. Ollama (`llama3.2:3b`) propuso *comprar* en 13,338.6 ms (volvió a razonar mal el signo), el riesgo lo dejó en *mantener* por el filtro SMA20; patrimonio 50,000 sin cambio; ciclo completo 14,933 ms. Con este son dos ciclos en la base actual (28 y 29-nov) y tres documentados (el del 24-nov queda en la evidencia exportada).
+- ~12:58 de León (18:58 UTC), Wi-Fi de la Ibero (IP 192.168.44.x). Pruebas al gateway: 2 de 2 respondieron. intento 1: `qwen2.5-coder:14b` propuso *comprar* en 5,323 ms para la vela 2026-11-29; intento 2: `qwen2.5-coder:14b` propuso *comprar* en 8,663 ms para la vela 2026-11-29. Clave `LOCALIA_CLAVE` válida (no hubo 401).
+- Justificación del 14B en los dos intentos: "El modelo predice una caída del 0.319% y la señal de la regla es efectiva, lo que sugiere una oportunidad de compra." Razona mal el signo igual que el de 3B (estimado negativo y regla en efectivo → propone comprar); el riesgo lo habría bloqueado por el filtro SMA20.
+- Ciclo con el proveedor cambiado a localia (HTTP 200): la vela 2026-11-29 ya se procesó; no se repite (idempotencia por vela). Proveedor activo al terminar: ollama.
+- Gateway: https://192.168.4.59:8443 (nginx/1.30.6), modelos listados: qwen2.5-coder:14b-openclaw, qwen2.5-coder:14b; TLS verificado con la CA del kit.
+- Evidencia: `docs/evidencia/prueba_localia_ibero.json`. Documentos actualizados (README, INFORME, EVIDENCIA, RUBRICA).
+- `comparar.py --proveedor localia` (120 días, 531 s, 0 respaldos): con LLM Local IA −1.24 % (19 op., WR 42.1 %, DD −14.05 %, 4,416 ms, 41 bloqueadas, coincide con la regla 53.3 %) contra −2.46 % del 3B; sin LLM y comprar y mantener idénticos a la corrida de Ollama. Guardado en `docs/evidencia/comparacion_localia.*`; la comparación de Ollama también se copió a `docs/evidencia/` porque `backend/datos/` está fuera del repo.
+- Error real en vivo: 30-nov 00:31 UTC, `MEXC sin respuesta válida tras 3 intentos (ConnectTimeout …)` (escenario 1 del §15): quedó en `errores`, no se decidió nada y la siguiente revisión siguió normal. Evidencia re-exportada (`bitacora_en_vivo.json`, `estado_en_vivo.json`, `agente_export.json`).
+- Revisión final contra el protocolo (§14–16 y rúbrica): todo listo; se añadió al informe la justificación de por qué el LLM no detiene al agente al fallar (es consultivo; MEXC sí detiene la decisión). Etiqueta git `entrega-1dic` para el zip de la entrega.
+
 ## Siguiente
-- Probar Local IA en la red de la Ibero, al menos dos veces (como pidió el profesor): doble clic en `probar_localia.bat` (hace las dos propuestas, el ciclo con el proveedor cambiado, la evidencia y el apartado aquí) y, si da tiempo, `comparar.py --proveedor localia`.
-- Seguir acumulando ciclos en vivo (una vela por día) hasta la entrega del 30-nov / 1-dic y volver a exportar la bitácora.
+- Seguir acumulando ciclos en vivo (una vela por día) hasta la entrega del 1-dic y volver a exportar la bitácora.
+- Subir la entrega a Moodle.

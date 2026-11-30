@@ -1,1 +1,88 @@
-{"modo":"activo","cuenta":{"efectivo":50000.0,"unidades":0.0,"costos_acum":0.0,"compra_base":0.0,"operaciones_cerradas":0,"operaciones_ganadoras":0,"patrimonio":50000.0,"exposicion":0.0,"precio_valoracion":59376.18,"rendimiento_neto_%":0.0,"capital_inicial":50000.0,"win_rate_%":null},"ultimo_ciclo":{"fecha_vela":"2026-11-28","cierre":59376.18,"vela_cerrada_utc":"2026-11-29T00:00:00+00:00","estimado":-0.002538187808003532,"variables":{"r_lag0":-0.009119093924798372,"r_lag1":-0.010506632469650556,"r_lag2":0.001727747374717259,"r_lag3":0.010428291518825406,"r_lag4":-0.02365323879022152,"r_lag5":0.0001767610616436599,"r_lag6":0.01754969571072018,"r_lag7":0.021337125635150667,"r_lag8":-0.04882071685507283,"r_lag9":-0.017298465598323487,"r_lag10":-0.028798141840780667,"r_lag11":0.0010181017096710931,"r_lag12":-0.007287167146097007,"r_lag13":0.01886109711440609,"r_lag14":-0.06109203136852148,"r_lag15":-0.04408502983437923,"r_lag16":-0.03433357916546964,"r_lag17":0.002964694441048854,"r_lag18":-0.020677574868911974,"r_lag19":0.006729446328172628,"dist_sma20":-0.07882899749280459,"vol20":0.023348167871811543},"propuesta":"vender","fuente":"llm","justificacion":"El cierre de -0.254% supera el umbral de -0.1% y la señal de la regla es efectivo, por lo que se vende la acción para evitar pérdidas. El SMA20 está en -7.883% y la volatilidad diaria de 20 días es de 2.335%, lo que sugiere una tendencia baja en el mercado.","accion":"mantener","motivo":"no hay posición: vender se traduce en permanecer en efectivo (sin cortos)","bloqueos":["sin_posicion"],"precio_ejecucion":null,"cantidad":null,"costo":null,"efectivo":50000.0,"unidades":0.0,"patrimonio":50000.0,"latencia_ms":5783.6,"modelo":"v2","llm":"ollama:llama3.2:3b","creado_utc":"2026-11-29T00:58:18+00:00","llm_ms":4592.3,"respuesta_llm":"{\n  \"accion\": \"vender\",\n  \"simbolo\": \"BTCUSDT\",\n  \"fecha_vela\": \"2026-11-28\",\n  \"justificacion\": \"El cierre de -0.254% supera el umbral de -0.1% y la señal de la regla es efectivo, por lo que se vende la acción para evitar pérdidas. El SMA20 está en -7.883% y la volatilidad diaria de 20 días es de 2.335%, lo que sugiere una tendencia baja en el mercado.\"\n}"},"conteos":{"ciclos":1,"ordenes":0,"errores":0,"eventos":6},"limites":{"exposicion_max":1.0,"perdida_diaria_max":0.05,"max_antiguedad_h":36.0,"filtro_sma20":true,"umbral":0.001,"costo":0.0,"nominal_minimo":1.0},"revision_s":300}
+{
+ "modo": "activo",
+ "cuenta": {
+  "efectivo": 50000.0,
+  "unidades": 0.0,
+  "costos_acum": 0.0,
+  "compra_base": 0.0,
+  "operaciones_cerradas": 0,
+  "operaciones_ganadoras": 0,
+  "patrimonio": 50000.0,
+  "exposicion": 0.0,
+  "precio_valoracion": 60015.69,
+  "rendimiento_neto_%": 0.0,
+  "capital_inicial": 50000.0,
+  "win_rate_%": null
+ },
+ "ultimo_ciclo": {
+  "fecha_vela": "2026-11-29",
+  "cierre": 60015.69,
+  "vela_cerrada_utc": "2026-11-30T00:00:00+00:00",
+  "estimado": -0.00318826960811609,
+  "variables": {
+   "r_lag0": 0.010770480687710249,
+   "r_lag1": -0.009119093924798372,
+   "r_lag2": -0.010506632469650556,
+   "r_lag3": 0.001727747374717259,
+   "r_lag4": 0.010428291518825406,
+   "r_lag5": -0.02365323879022152,
+   "r_lag6": 0.0001767610616436599,
+   "r_lag7": 0.01754969571072018,
+   "r_lag8": 0.021337125635150667,
+   "r_lag9": -0.04882071685507283,
+   "r_lag10": -0.017298465598323487,
+   "r_lag11": -0.028798141840780667,
+   "r_lag12": 0.0010181017096710931,
+   "r_lag13": -0.007287167146097007,
+   "r_lag14": 0.01886109711440609,
+   "r_lag15": -0.06109203136852148,
+   "r_lag16": -0.04408502983437923,
+   "r_lag17": -0.03433357916546964,
+   "r_lag18": 0.002964694441048854,
+   "r_lag19": -0.020677574868911974,
+   "dist_sma20": -0.057701621174987006,
+   "vol20": 0.023528680689338735
+  },
+  "propuesta": "comprar",
+  "fuente": "llm",
+  "justificacion": "El cierre de -0.319% es bajo el umbral de -0.1% y la volatilidad diaria de 20 días es de 2.353%, lo que sugiere una tendencia baja. La señal de la regla es efectivo, por lo que decido comprar.",
+  "accion": "mantener",
+  "motivo": "cierre por debajo de la SMA20 (filtro del Avance 5): no se compra",
+  "bloqueos": [
+   "filtro_sma20"
+  ],
+  "precio_ejecucion": null,
+  "cantidad": null,
+  "costo": null,
+  "efectivo": 50000.0,
+  "unidades": 0.0,
+  "patrimonio": 50000.0,
+  "latencia_ms": 14933.1,
+  "modelo": "v2",
+  "llm": "ollama:llama3.2:3b",
+  "creado_utc": "2026-11-30T00:05:22+00:00",
+  "llm_ms": 13338.6,
+  "respuesta_llm": "{\n  \"accion\": \"comprar\",\n  \"simbolo\": \"BTCUSDT\",\n  \"fecha_vela\": \"2026-11-29\",\n  \"justificacion\": \"El cierre de -0.319% es bajo el umbral de -0.1% y la volatilidad diaria de 20 días es de 2.353%, lo que sugiere una tendencia baja. La señal de la regla es efectivo, por lo que decido comprar.\"\n}"
+ },
+ "conteos": {
+  "ciclos": 2,
+  "ordenes": 0,
+  "errores": 1,
+  "eventos": 14
+ },
+ "limites": {
+  "exposicion_max": 1.0,
+  "perdida_diaria_max": 0.05,
+  "max_antiguedad_h": 36.0,
+  "filtro_sma20": true,
+  "umbral": 0.001,
+  "costo": 0.0,
+  "nominal_minimo": 1.0
+ },
+ "revision_s": 300,
+ "programador": {
+  "vivo": true,
+  "revision_s": 300,
+  "ultima_revision_utc": "2026-11-30T19:02:36+00:00"
+ }
+}

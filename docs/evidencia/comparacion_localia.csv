@@ -1,0 +1,4 @@
+clave,etiqueta,rendimiento_neto_%,patrimonio_final,operaciones,win_rate_%,max_drawdown_%,latencia_media_ms,ciclos,propuestas_comprar,propuestas_mantener,propuestas_vender,rechazadas,rechazos_por_motivo,respaldos,coincide_con_regla_%
+sin_llm,Sin LLM (regla + riesgo),8.9516,54475.79,17,47.0588,-6.6893,0.655,120,28,75,17,11,filtro_sma20=11,,
+con_llm,Con LLM (Local IA qwen2.5-coder:14b + riesgo),-1.2439,49378.07,19,42.1053,-14.0451,4416.2992,120,60,41,19,41,filtro_sma20=41,0,53.3333
+comprar_y_mantener,Comprar y mantener,17.3415,58670.74,1,100.0,-13.5955,0.0,120,1,119,0,0,,,

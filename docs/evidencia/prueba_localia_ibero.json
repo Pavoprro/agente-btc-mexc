@@ -1,0 +1,91 @@
+{
+ "generado_utc": "2026-11-30T18:58:01+00:00",
+ "veces": 2,
+ "pruebas": [
+  {
+   "intento": 1,
+   "hora_utc": "2026-11-30T18:58:08+00:00",
+   "ok": true,
+   "url": "https://192.168.4.59:8443",
+   "modelo": "qwen2.5-coder:14b",
+   "disponible": true,
+   "version": "nginx/1.30.6",
+   "modelos_instalados": [
+    "qwen2.5-coder:14b-openclaw",
+    "qwen2.5-coder:14b"
+   ],
+   "propuesta": {
+    "proveedor": "localia",
+    "modelo": "localia:qwen2.5-coder:14b",
+    "accion": "comprar",
+    "justificacion": "El modelo predice una caída del 0.319% y la señal de la regla es efectiva, lo que sugiere una oportunidad de compra.",
+    "latencia_ms": 5322.7,
+    "fecha_vela": "2026-11-29",
+    "fuente": "llm"
+   },
+   "error": null,
+   "latencia_llm_ms": 5322.7,
+   "total_ms": 6674.7
+  },
+  {
+   "intento": 2,
+   "hora_utc": "2026-11-30T18:58:17+00:00",
+   "ok": true,
+   "url": "https://192.168.4.59:8443",
+   "modelo": "qwen2.5-coder:14b",
+   "disponible": true,
+   "version": "nginx/1.30.6",
+   "modelos_instalados": [
+    "qwen2.5-coder:14b-openclaw",
+    "qwen2.5-coder:14b"
+   ],
+   "propuesta": {
+    "proveedor": "localia",
+    "modelo": "localia:qwen2.5-coder:14b",
+    "accion": "comprar",
+    "justificacion": "El modelo predice una caída del 0.319% y la señal de la regla es efectiva, lo que sugiere una oportunidad de compra.",
+    "latencia_ms": 8662.7,
+    "fecha_vela": "2026-11-29",
+    "fuente": "llm"
+   },
+   "error": null,
+   "latencia_llm_ms": 8662.7,
+   "total_ms": 9233.3
+  }
+ ],
+ "ciclo": {
+  "proveedor_antes": "ollama",
+  "cambio_http": 200,
+  "resultado": {
+   "duplicado": true,
+   "motivo": "la vela 2026-11-29 ya se procesó; no se repite",
+   "ciclo": {
+    "fecha_vela": "2026-11-29",
+    "cierre": 60015.69,
+    "vela_cerrada_utc": "2026-11-30T00:00:00+00:00",
+    "estimado": -0.00318826960811609,
+    "propuesta": "comprar",
+    "fuente": "llm",
+    "justificacion": "El cierre de -0.319% es bajo el umbral de -0.1% y la volatilidad diaria de 20 días es de 2.353%, lo que sugiere una tendencia baja. La señal de la regla es efectivo, por lo que decido comprar.",
+    "accion": "mantener",
+    "motivo": "cierre por debajo de la SMA20 (filtro del Avance 5): no se compra",
+    "bloqueos": [
+     "filtro_sma20"
+    ],
+    "precio_ejecucion": null,
+    "cantidad": null,
+    "costo": null,
+    "efectivo": 50000.0,
+    "unidades": 0.0,
+    "patrimonio": 50000.0,
+    "latencia_ms": 14933.1,
+    "modelo": "v2",
+    "llm": "ollama:llama3.2:3b",
+    "creado_utc": "2026-11-30T00:05:22+00:00",
+    "llm_ms": 13338.6,
+    "respuesta_llm": "{\n  \"accion\": \"comprar\",\n  \"simbolo\": \"BTCUSDT\",\n  \"fecha_vela\": \"2026-11-29\",\n  \"justificacion\": \"El cierre de -0.319% es bajo el umbral de -0.1% y la volatilidad diaria de 20 días es de 2.353%, lo que sugiere una tendencia baja. La señal de la regla es efectivo, por lo que decido comprar.\"\n}"
+   }
+  }
+ },
+ "proveedor_final": "ollama"
+}

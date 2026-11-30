@@ -21,3 +21,4 @@ frontend/.vite/
 .DS_Store
 Thumbs.db
 backend/datos/*.log
+backend/datos/comparacion_localia*

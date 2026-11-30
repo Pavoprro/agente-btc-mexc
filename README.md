@@ -73,6 +73,8 @@ El ciclo corre cuando cierra la vela diaria (00:00 UTC, 18:00 en León), así qu
 
 Conectado a la red de la escuela, doble clic en `probar_localia.bat`: pide dos propuestas al gateway del profesor con el pronóstico real, cambia el proveedor activo a `localia`, intenta un ciclo (si la vela de hoy ya se procesó, lo dice y no la repite), regresa a `ollama`, escribe `docs/evidencia/prueba_localia_ibero.json` y agrega el apartado a `docs/BITACORA.md`. Opciones: `--veces 3`, `--sin-ciclo`, `--sin-bitacora`. Si responde 401, revisar `LOCALIA_CLAVE` en `backend/.env`.
 
+Ya se corrió el 30-nov-2026 desde la red de la Ibero: 2 de 2 propuestas respondieron (`qwen2.5-coder:14b` propuso *comprar* en 5,323 ms y en 8,663 ms para la vela del 29-nov), TLS verificado con la CA del kit y clave aceptada (sin 401); el cambio a `localia` dio HTTP 200 y el ciclo salió como duplicado porque la vela del 29-nov ya la había procesado Ollama. Resultado en `docs/evidencia/prueba_localia_ibero.json` y en la bitácora.
+
 ## El LLM local (Ollama) y la segunda opción (Local IA)
 
 1. Instalar Ollama: `winget install Ollama.Ollama` (o el instalador de https://ollama.com). Queda escuchando en http://127.0.0.1:11434.
@@ -127,7 +129,7 @@ Exportar la bitácora (evidencia): `curl -H "X-API-Key: <tu clave>" "localhost:8
 ```bash
 cd backend
 PYTHONUTF8=1 python comparar.py --dias 120 --figura             # sin LLM / con LLM (proveedor activo) / comprar y mantener sobre los últimos 120 días de la serie auditada
-PYTHONUTF8=1 python comparar.py --dias 120 --proveedor localia  # la estrategia con LLM con el servidor del profesor (solo en la Ibero)
+PYTHONUTF8=1 python comparar.py --dias 120 --proveedor localia --salida datos/comparacion_localia.json  # con el servidor del profesor (solo en la Ibero; corrido el 30-nov: −1.24 %, docs/evidencia/comparacion_localia.json)
 PYTHONUTF8=1 python comparar.py --dias 120 --sin-llm --figura   # sin Ollama: solo dos estrategias y el motivo en el JSON
 PYTHONUTF8=1 python demostrar_errores.py                        # provoca los nueve errores uno por uno (sin red) y escribe docs/evidencia/errores.md y errores.json
 ```
@@ -150,13 +152,14 @@ PYTHONUTF8=1 python demostrar_errores.py                        # provoca los nu
 **Escalón 1 · listo (17-nov-2026):** repo, modelo versionado, datos de MEXC validados, pronóstico detrás de API key, panel que lo muestra, 16 pruebas.
 **Escalón 2 · listo (24-nov-2026):** modelo v2 del Avance 5, motor Paper, riesgo determinista, SQLite, ciclo programado e idempotente, iniciar / pausar / detener / liquidar por API y desde el panel (React + TypeScript); 42 pruebas.
 **Escalones 3–5 · listo (28-nov-2026):** Ollama local (`llama3.2:3b`) y Local IA como segundo proveedor, propuesta JSON validada con respaldo a la regla, latencia y hardware registrados; replay y comparación del §16; los nueve errores demostrados; informe y evidencia; 74 pruebas.
-Ciclo en vivo del 28-nov-2026 (vela del 28-nov, cierre 59,376.18 USDT): estimado −0.254 %, el LLM propuso *vender* en 4,592 ms, el riesgo lo tradujo a *mantener* en efectivo (no había posición); ciclo completo 5,784 ms. El del 24-nov (solo regla): estimado −0.27 %, *mantener*, 556 ms.
+**Cierre · listo (30-nov-2026):** robustez para días prendido (cerrojo de SQLite, programador que no muere, margen al cierre de la vela), arranque en segundo plano, Local IA probada en vivo en la Ibero (2 de 2), evidencia re-exportada; 80 pruebas. Entrega del 1-dic = etiqueta git `entrega-1dic`.
+Ciclo en vivo del 28-nov-2026 (vela del 28-nov, cierre 59,376.18 USDT): estimado −0.254 %, el LLM propuso *vender* en 4,592 ms, el riesgo lo tradujo a *mantener* en efectivo (no había posición); ciclo completo 5,784 ms. El del 29-nov (vela del 29-nov, cierre 60,015.69): estimado −0.319 %, Ollama propuso *comprar* en 13,339 ms, el riesgo lo dejó en *mantener* por el filtro SMA20 (dist_sma20 −5.77 %); lo procesó solo el backend en segundo plano a las 00:05 UTC del 30-nov. El del 24-nov (solo regla): estimado −0.27 %, *mantener*, 556 ms.
 
 | Escalón | Qué | Estado |
 |---|---|---|
 | 1 | MEXC validado + modelo versionado + `/pronostico` con API key + panel | listo |
 | 2 | Modelo v2 + Paper (50,000 USDT, 0 %) + riesgo determinista + SQLite + ciclo diario idempotente + iniciar / pausar / detener / liquidar en API y panel (React) | listo |
-| 3 | Ollama local con propuesta JSON validada y respaldo a la regla; Local IA (gateway con clave) como segunda opción; cambio sin reiniciar | listo (Local IA probada solo con transporte simulado hasta ir a la Ibero) |
+| 3 | Ollama local con propuesta JSON validada y respaldo a la regla; Local IA (gateway con clave) como segunda opción; cambio sin reiniciar | listo (Local IA probada en vivo en la Ibero el 30-nov: 2 de 2) |
 | 4 | Los nueve errores del §15 demostrados; replay de ≥ 20 ciclos; comparación sin LLM / con LLM / comprar y mantener (§16) | listo |
 | 5 | Informe breve (`docs/INFORME.md`), evidencia (`docs/EVIDENCIA.md`) y entrega (30-nov y 1-dic-2026) | listo |
 
@@ -180,5 +183,5 @@ bitácora trazable · comparación con y sin LLM y contra comprar y mantener.
 - **El LLM es de 3 mil millones de parámetros** (`llama3.2:3b`, elegido para que quepa en 6 GB de GPU). Responde con el esquema y cita cifras, pero su razonamiento es flojo (en el ciclo del 28-nov confundió el estimado con el cierre); por eso la propuesta pasa siempre por pydantic y por el riesgo, que son quienes deciden.
 - **Ejecución al cierre = apertura siguiente** es un supuesto del §9 y de la práctica, válido para BTC en MEXC (24/7); con deslizamiento 0 y costo 0 % el resultado es optimista.
 - **Paper, nunca órdenes reales**: no hay ruta de órdenes ni clave de MEXC; el simulador solo mueve números en memoria y SQLite.
-- **Local IA todavía no se probó en vivo**: desde casa el gateway no responde (es una IP de la red de la Ibero; `docs/evidencia/prueba_localia_desde_casa.json`); está cubierto con transporte simulado en las pruebas y queda pendiente probarlo en la escuela, al menos dos veces, como pidió el profesor. La clave se transcribió de una foto del kit y se validará ahí.
+- **Local IA ya se probó en vivo** el 30-nov-2026 en la red de la Ibero: 2 de 2 propuestas con `qwen2.5-coder:14b` (5,323 y 8,663 ms), TLS verificado con la CA del kit y la clave del `.env` aceptada; evidencia en `docs/evidencia/prueba_localia_ibero.json`. Desde casa el gateway sigue sin responder porque es una IP de la red de la escuela (`docs/evidencia/prueba_localia_desde_casa.json`); en las pruebas automatizadas se cubre con transporte simulado. El 14B también razonó mal el signo del estimado (propuso comprar con −0.319 %), así que la decisión la siguen tomando la validación y el riesgo.
 - La comparación del §16 es **replay sobre 120 días** (una sola trayectoria): sirve para ver qué hace cada estrategia con el mismo riesgo, no para afirmar que una es mejor.
