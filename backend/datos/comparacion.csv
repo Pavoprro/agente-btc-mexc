@@ -1,4 +1,0 @@
-clave,etiqueta,rendimiento_neto_%,patrimonio_final,operaciones,win_rate_%,max_drawdown_%,costos_totales,salidas_stop_loss,salidas_take_profit,latencia_media_ms,ciclos,propuestas_comprar,propuestas_mantener,propuestas_vender,rechazadas,rechazos_por_motivo,respaldos,coincide_con_regla_%
-sin_llm,Sin LLM (regla + riesgo),3.5343,51767.14,17,47.0588,-8.4913,1797.9772,0,0,0.2908,120,28,75,17,11,filtro_sma20=11,,
-con_llm,Con LLM (Ollama llama3.2:3b + riesgo),1.9793,50989.65,20,30.0,-8.8427,2019.7562,0,1,2226.3817,120,37,63,20,17,filtro_sma20=17;take_profit=1,1,64.1667
-comprar_y_mantener,Comprar y mantener,16.99,58495.0,1,100.0,-13.7251,108.5036,,,0.0,120,1,119,0,0,,,
