@@ -1,6 +1,6 @@
 # Índice de la evidencia (§16 "Demostración y entregables")
 
-Estado al 30-nov-2026. Todo lo que está en `docs/evidencia/` se generó con el código del repo; lo que es **replay** (datos históricos de la
+Estado al 1-dic-2026. Todo lo que está en `docs/evidencia/` se generó con el código del repo; lo que es **replay** (datos históricos de la
 serie auditada, sin red) está separado de lo que es **en vivo** (ciclos reales contra MEXC). Ningún archivo contiene claves: la bitácora
 registra los 401 sin guardar la clave recibida y los JSON del LLM no incluyen cabeceras.
 
@@ -8,19 +8,20 @@ registra los 401 sin guardar la clave recibida y los JSON del LLM no incluyen ca
 
 | Qué | Dónde | Qué demuestra |
 |---|---|---|
-| 80 pruebas en verde | `backend/tests/` · correr `cd backend && python -m pytest` | contrato de variables y modelos (7), velas de MEXC (8), Paper (6), riesgo (7), ciclo (9), API (5), LLM con Ollama y Local IA simulados (25), replay y comparación (6), los nueve escenarios de corrido (1: `test_errores.py`), el guion de la prueba de Local IA (2: `test_probar_localia.py`), robustez para días prendido (4: `test_robustez.py`). Ollama y Local IA se simulan con `httpx.MockTransport`, así que las pruebas no dependen de que estén instalados |
+| 94 pruebas en verde | `backend/tests/` · correr `cd backend && python -m pytest` | contrato de variables y modelos (7), velas de MEXC (8), Paper con comisión, deslizamiento y niveles (9), riesgo con stop loss y take profit (11), ciclo (9), API (5), LLM con Ollama y Local IA simulados (25), replay y comparación (6), stop loss, take profit y fricciones de punta a punta (7: `test_sl_tp.py`: ciclo con fricción y niveles en la orden, migración del esquema viejo, `/api/salud` y `/api/estado` con SL/TP, replay que dispara el stop loss, comprar y mantener con comisión, `comparar.py --stop-loss`, `/api/comparacion` con un JSON viejo), los nueve escenarios de corrido (1: `test_errores.py`), el guion de la prueba de Local IA (2: `test_probar_localia.py`), robustez para días prendido (4: `test_robustez.py`). Ollama y Local IA se simulan con `httpx.MockTransport`, así que las pruebas no dependen de que estén instalados |
 | Listado de pruebas por archivo | `docs/INFORME.md`, anexo A | mapa de cada escenario del §15 a su prueba |
 
 ## 2. Comparación de estrategias (§16) — replay
 
 | Archivo | Qué demuestra |
 |---|---|
-| `docs/evidencia/comparacion.json` (copia de `backend/datos/comparacion.json`, que está fuera del repo) | las tres estrategias (sin LLM, con LLM Ollama `llama3.2:3b`, comprar y mantener) sobre la misma ventana de 120 días (2026-07-12 → 2026-11-08, dentro de la partición TE), mismo Paper (50,000 USDT, costo 0 %) y mismo riesgo: rendimiento neto, patrimonio final, operaciones, win rate, drawdown máximo, latencia media, propuestas por acción, rechazadas por motivo, respaldos, coincidencia con la regla y la curva diaria de patrimonio; bloque `llm` con proveedor, modelo, versión de Ollama (0.40.19) y hardware; párrafo de lectura; `generado_utc` |
-| `docs/evidencia/comparacion.csv` | la tabla de métricas, una fila por estrategia |
-| `docs/evidencia/comparacion_curvas.csv` | patrimonio diario de las tres curvas (fecha, sin_llm, con_llm, comprar_y_mantener) |
-| `docs/evidencia/comparacion_localia.json`, `.csv`, `_curvas.csv` | la misma comparación con la estrategia con LLM corrida contra Local IA (`qwen2.5-coder:14b`), desde la red de la Ibero el 30-nov (`comparar.py --proveedor localia`, 120 ciclos en 531 s): −1.24 %, 19 operaciones, win rate 42.1 %, drawdown −14.05 %, 4,416 ms por ciclo, 41 bloqueadas por el riesgo, 0 respaldos, coincide con la regla 53.3 %; las otras dos filas son idénticas a la corrida con Ollama |
-| `docs/evidencia/fig_comparacion.png` | la figura de las tres curvas con el rendimiento final anotado (la genera `comparar.py --figura`) |
-| Panel, sección "Comparación de estrategias" | lo mismo leído por `GET /api/comparacion` (tabla + curvas SVG + lectura); captura en `capturas/panel_1280.png` |
+| `docs/evidencia/comparacion.json` (copia de `backend/datos/comparacion.json`, que está fuera del repo) | la corrida del 1-dic-2026 con fricciones (`comparar.py --dias 120 --figura`, Ollama `llama3.2:3b`): las tres estrategias (sin LLM, con LLM Ollama, comprar y mantener) sobre la misma ventana de 120 días (2026-07-12 → 2026-11-08, dentro de la partición TE), mismo Paper y mismo riesgo; bloque `parametros` con capital 50,000 USDT, comisión 0.10 %, deslizamiento 0.05 %, stop loss 5 %, take profit 10 %, exposición 100 %, umbral 0.10 % y filtro SMA20. Resultado: sin LLM +3.53 % (patrimonio 51,767.14, 17 operaciones, win rate 47.1 %, drawdown −8.49 %, comisiones 1,797.98 USDT, 0 salidas por SL y 0 por TP, 0.3 ms, 11 rechazadas por el filtro SMA20); con LLM +1.98 % (50,989.65, 20 operaciones, win rate 30.0 %, drawdown −8.84 %, comisiones 2,019.76 USDT, 0 salidas por SL y 1 por TP, 2,226 ms, 17 rechazadas, 1 respaldo, coincide con la regla 64.2 %); comprar y mantener +16.99 % (58,495.00, drawdown −13.73 %, comisiones 108.50 USDT). Por estrategia: rendimiento neto, patrimonio final, operaciones, win rate, drawdown máximo, costos totales, salidas por stop loss y take profit, latencia media, propuestas por acción, rechazadas por motivo, respaldos, coincidencia con la regla y la curva diaria de patrimonio; bloque `llm` con proveedor, modelo, versión de Ollama (0.40.19) y hardware; párrafo de lectura; `generado_utc` |
+| `docs/evidencia/comparacion.csv` | la tabla de métricas de esa corrida, una fila por estrategia (con columnas `costos_totales`, `salidas_stop_loss`, `salidas_take_profit`) |
+| `docs/evidencia/comparacion_curvas.csv` | patrimonio diario de las tres curvas de esa corrida (fecha, sin_llm, con_llm, comprar_y_mantener) |
+| `docs/evidencia/comparacion_sin_fricciones.json`, `.csv`, `_curvas.csv` | la corrida anterior del 28-nov con Ollama `llama3.2:3b`, **sin fricciones ni SL/TP** (costo 0 %, deslizamiento 0; antes se llamaba `comparacion.*`): sin LLM +8.95 % (17 operaciones, win rate 47.1 %, drawdown −6.69 %, 0.3 ms, 11 rechazadas), con LLM −2.46 % (25 operaciones, win rate 36.0 %, drawdown −10.34 %, 6,011 ms, 18 rechazadas, 0 respaldos, coincide 75.8 %), comprar y mantener +17.34 %. Queda como referencia; no es comparable una a una con la corrida nueva porque cambió el Paper (costos) y el riesgo (SL/TP) |
+| `docs/evidencia/comparacion_localia.json`, `.csv`, `_curvas.csv` | la misma comparación con la estrategia con LLM corrida contra Local IA (`qwen2.5-coder:14b`), desde la red de la Ibero el 30-nov (`comparar.py --proveedor localia`, 120 ciclos en 531 s), también **sin fricciones ni SL/TP**: −1.24 %, 19 operaciones, win rate 42.1 %, drawdown −14.05 %, 4,416 ms por ciclo, 41 bloqueadas por el riesgo, 0 respaldos, coincide con la regla 53.3 %; las otras dos filas son idénticas a la corrida del 28-nov. No se pudo repetir con fricciones el 1-dic porque el gateway solo responde desde la red de la Ibero |
+| `docs/evidencia/fig_comparacion.png` | la figura de las tres curvas con el rendimiento final anotado (la genera `comparar.py --figura`); regenerada el 1-dic con la corrida con fricciones |
+| Panel, sección "Comparación de estrategias" | lo mismo leído por `GET /api/comparacion` (tabla con comisiones y salidas por SL/TP + curvas SVG + lectura); captura en `capturas/seccion_05_comparacion_de_estrategias.png` |
 
 Se regenera con `cd backend && python comparar.py --dias 120 --figura` (≈ 12 min con Ollama en esta laptop: 120 llamadas al LLM).
 
@@ -52,14 +53,30 @@ Se regenera con `cd backend && python comparar.py --dias 120 --figura` (≈ 12 m
 | `docs/evidencia/bitacora_en_vivo.json` | `GET /api/bitacora` el 30-nov: los ciclos del 28 y 29-nov, cero órdenes, un error real tipo `datos` (30-nov 00:31 UTC, `MEXC sin respuesta válida tras 3 intentos (ConnectTimeout…)`: el escenario 1 del §15 ocurrido en vivo, sin decisión y con reintento en la siguiente revisión) y los eventos `arranque`, `llm` (proveedores, versión y hardware al arrancar), `activo`, `acceso_rechazado` (401 provocado a propósito) y los cambios de proveedor de la prueba de Local IA |
 | `docs/evidencia/agente_export.json` | volcado completo de `agente.db` (estado, ciclos, órdenes, errores, eventos) al 30-nov; se vuelve a exportar antes de subir la entrega |
 | `docs/evidencia/prueba_localia_ibero.json` (campo `ciclo.resultado.ciclo`) | el ciclo en vivo del 29-nov-2026 tal como lo devolvió el backend al pedirlo de nuevo (duplicado): vela del 2026-11-29 (cerrada 2026-11-30T00:00Z), cierre 60,015.69, estimado −0.319 %, Ollama propuso *comprar* en 13,338.6 ms, riesgo *mantener* por `filtro_sma20`, patrimonio 50,000 sin cambio, latencia total 14,933.1 ms; creado 2026-11-30T00:05:22Z por el backend en segundo plano |
-| `docs/BITACORA.md` | el ciclo en vivo del 24-nov-2026 (escalón 2, solo regla: estimado −0.27 %, mantener, 556 ms; repetir → duplicado; sin clave → 401); ya no está en `agente.db` porque la base se recreó el 28-nov |
+| `docs/BITACORA.md` | el ciclo en vivo del 24-nov-2026 (escalón 2, solo regla: estimado −0.27 %, mantener, 556 ms; repetir → duplicado; sin clave → 401); ya no está en `agente.db` porque la base se recreó el 28-nov. También el del 30-nov-2026 (vela del 30-nov, cierre 59,607.11, estimado −0.006 %, Ollama propuso *comprar* en 8,615 ms, riesgo *mantener* por `filtro_sma20`, ciclo 9,281 ms, patrimonio 50,000 sin cambio), procesado solo por el backend a las 19:40 UTC del 1-dic porque la laptop estuvo apagada en la noche |
 
 Los ciclos en vivo son pocos porque la vela es diaria y no se acelera la frecuencia; los ≥ 20 ciclos válidos que pide el §16 están en el
 replay (120 por estrategia, más las pruebas de 25 y 30 velas), identificado como tal. Se siguen acumulando ciclos en vivo hasta la entrega.
 
 ## 6. Capturas del panel (`docs/evidencia/capturas/`)
 
-Las genera el orquestador al final del 28-nov con el backend sirviendo `frontend/dist` y Ollama corriendo:
+Las del 1-dic-2026 se tomaron con Playwright sobre Edge, con el backend sirviendo `frontend/dist` y Ollama corriendo, después del rediseño del panel (la decisión de hoy arriba y el ciclo de siete pasos); son las que incrusta el `README.md`:
+
+| Archivo | Qué muestra |
+|---|---|
+| `panel_01_arriba.png` | la parte alta del panel: última vela cerrada, pronóstico del modelo, decisión final del agente, botones, cuenta Paper y el ciclo de siete pasos |
+| `panel_1280_completo.png` | la página completa a 1280 px tras el rediseño |
+| `panel_420_celular.png` | la página completa en ancho de celular (420 px) |
+| `seccion_01_el_agente_en_paper.png` | la ficha del agente: modo, cuenta, último ciclo y los siete pasos (observar, validar, pronosticar, proponer, riesgo, ejecutar, registrar) con el dato real de cada uno y la justificación del LLM |
+| `seccion_02_los_20_dias_que_ve_el_modelo.png` | la tira de los 20 rendimientos que entran al modelo, la barra del estimado y la marca del umbral |
+| `seccion_03_bitacora__una_linea_por_vela_procesada.png` | la bitácora: una línea por vela (propuesta, fuente, acción, motivo), la tabla de órdenes con entrada, stop loss y take profit, y los últimos errores |
+| `seccion_04_errores_controlados__los_nueve_escenario.png` | los nueve escenarios del §15 con el conteo observado en la base |
+| `seccion_05_comparacion_de_estrategias.png` | la comparación del §16 con la corrida con fricciones: tabla (comisiones, salidas por SL/TP), curvas y lectura |
+| `seccion_06_modelo.png` | la ficha del modelo versionado (v2, contrato de variables, métricas) |
+| `seccion_07_paper_y_riesgo.png` | la ficha de Paper y riesgo: capital, comisión, deslizamiento, stop loss, take profit y los siete límites |
+| `seccion_08_llm__ollama_local_y_local_ia.png` | la ficha del LLM: Ollama local y Local IA, pestañas, hardware, latencias y "Probar el LLM ahora" |
+
+Las del 28-nov las generó el orquestador con el panel anterior al rediseño; se conservan como evidencia de ese día:
 
 | Archivo | Qué muestra |
 |---|---|

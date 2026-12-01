@@ -1,11 +1,13 @@
 """Comparación del §16: sin LLM (regla del Avance 5 + riesgo) · con LLM (Ollama local o Local IA, + el mismo riesgo) · comprar y
-mantener, sobre la misma ventana de la serie auditada y con el mismo simulador Paper (50,000 USDT, costo 0 %). Sin red hacia MEXC;
+mantener, sobre la misma ventana de la serie auditada y con el mismo simulador Paper (50,000 USDT; comisión, deslizamiento, stop loss y
+take profit de la config, o de --costo/--deslizamiento/--stop-loss/--take-profit). Sin red hacia MEXC;
 la estrategia con LLM es la única que llama a algo (el proveedor elegido con --proveedor), y si no responde se omite con su motivo.
 
 Uso (desde backend/):
   python comparar.py --dias 120                    # últimos 120 días de la serie, las tres estrategias (LLM = cfg.llm_proveedor)
   python comparar.py --dias 120 --proveedor localia # la estrategia con LLM usa Local IA (servidor del profesor, solo en la red de la Ibero)
   python comparar.py --dias 120 --sin-llm --figura # sin Ollama, con figura en docs/evidencia/fig_comparacion.png
+  python comparar.py --dias 120 --sin-llm --costo 0 --deslizamiento 0   # sin fricciones, como antes del 1-dic
   python comparar.py --desde 2025-08-20 --hasta 2026-11-08
 Escribe el JSON del contrato en cfg.ruta_comparacion (o --salida), más comparacion.csv y comparacion_curvas.csv a su lado."""
 import argparse
@@ -19,7 +21,7 @@ from datetime import datetime, timezone
 os.environ.setdefault("API_KEY", "clave-local-para-comparar-0000")   # el script no sirve la API; solo necesita cargar la config
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from app.config import config  # noqa: E402
+from app.config import Config, config  # noqa: E402
 from app.modelo import Modelo  # noqa: E402
 from app.replay import comprar_y_mantener, particion_te, replay, serie_auditada  # noqa: E402
 
@@ -129,7 +131,7 @@ def estrategia_json(clave: str, etiqueta: str, res: dict, con_llm: bool) -> dict
     return {"clave": clave, "etiqueta": etiqueta, **m, "curva": [{"fecha": c["fecha"], "patrimonio": round(c["patrimonio"], 2)} for c in res["curva"]]}
 
 
-def lectura(estrategias: list[dict], dias: int, omitida: str | None) -> str:
+def lectura(estrategias: list[dict], dias: int, omitida: str | None, parametros: dict) -> str:
     por = {e["clave"]: e for e in estrategias}
     s, b = por["sin_llm"], por["comprar_y_mantener"]
     l = por.get("con_llm")
@@ -138,12 +140,20 @@ def lectura(estrategias: list[dict], dias: int, omitida: str | None) -> str:
     fmt = lambda e: f"{e['etiqueta']}: {e['rendimiento_neto_%']:+.2f} %"
     partes = [f"En la ventana de {dias} días la estrategia con mayor rendimiento neto fue «{mejor['etiqueta']}» ({mejor['rendimiento_neto_%']:+.2f} %); "
               f"{'las tres' if len(estrategias) == 3 else 'las dos'} quedaron así: " + "; ".join(fmt(e) for e in orden) + "."]
-    partes.append(f"Sin LLM el agente hizo {s['operaciones']} operaciones cerradas (win rate {f"{s['win_rate_%']:.1f} %" if s['win_rate_%'] is not None else 'n/d'})"
-                  f" con una caída máxima de {s['max_drawdown_%']:.2f} %, frente a {b['max_drawdown_%']:.2f} % de comprar y mantener; "
+    pct = lambda x: f"{100 * x:g} %" if x is not None else "sin"
+    partes.append(f"Todas las cifras son netas: comisión de {pct(parametros['costo'])} y deslizamiento de {pct(parametros['deslizamiento'])} por operación, "
+                  f"ya descontados; el agente entra con stop loss de {pct(parametros['stop_loss'])} y take profit de {pct(parametros['take_profit'])} fijados al comprar "
+                  f"(se evalúan al cierre diario, como el backtest), con hasta {100 * parametros['exposicion_max']:g} % del efectivo por compra.")
+    partes.append(f"Sin LLM el agente hizo {s['operaciones']} operaciones cerradas (win rate {f"{s['win_rate_%']:.1f} %" if s['win_rate_%'] is not None else 'n/d'}), "
+                  f"pagó {s.get('costos_totales', 0.0):,.2f} USDT de comisiones y salió {s.get('salidas_stop_loss', 0)} veces por stop loss y "
+                  f"{s.get('salidas_take_profit', 0)} por take profit,"
+                  f" con una caída máxima de {s['max_drawdown_%']:.2f} %, frente a {b['max_drawdown_%']:.2f} % de comprar y mantener "
+                  f"(que pagó {b.get('costos_totales', 0.0):,.2f} USDT de comisiones); "
                   f"el riesgo cambió la propuesta en {s['rechazadas']} ciclos" + (f" ({', '.join(f'{k}: {v}' for k, v in s['rechazos_por_motivo'].items())})" if s["rechazos_por_motivo"] else "")
                   + f" y cada ciclo tardó en promedio {s['latencia_media_ms']:.1f} ms.")
     if l:
-        partes.append(f"Con LLM ({l['etiqueta']}) hubo {l['operaciones']} operaciones, caída máxima de {l['max_drawdown_%']:.2f} %, "
+        partes.append(f"{l['etiqueta']}: hubo {l['operaciones']} operaciones ({l.get('costos_totales', 0.0):,.2f} USDT de comisiones; "
+                      f"{l.get('salidas_stop_loss', 0)} salidas por stop loss y {l.get('salidas_take_profit', 0)} por take profit), caída máxima de {l['max_drawdown_%']:.2f} %, "
                       f"{l['rechazadas']} propuestas bloqueadas por el riesgo" + (f" ({', '.join(f'{k}: {v}' for k, v in l['rechazos_por_motivo'].items())})" if l["rechazos_por_motivo"] else "")
                       + f", {l['respaldos']} ciclos cayeron al respaldo de la regla y la propuesta del LLM coincidió con la regla en {l['coincide_con_regla_%']:.1f} % de los ciclos; "
                       f"la latencia media subió a {l['latencia_media_ms']:.0f} ms por ciclo (contra {s['latencia_media_ms']:.1f} ms sin LLM).")
@@ -157,7 +167,8 @@ def lectura(estrategias: list[dict], dias: int, omitida: str | None) -> str:
 
 def escribir_csv(ruta_json: str, estrategias: list[dict]):
     base = os.path.splitext(ruta_json)[0]
-    claves = ["clave", "etiqueta", "rendimiento_neto_%", "patrimonio_final", "operaciones", "win_rate_%", "max_drawdown_%", "latencia_media_ms", "ciclos",
+    claves = ["clave", "etiqueta", "rendimiento_neto_%", "patrimonio_final", "operaciones", "win_rate_%", "max_drawdown_%", "costos_totales",
+              "salidas_stop_loss", "salidas_take_profit", "latencia_media_ms", "ciclos",
               "propuestas_comprar", "propuestas_mantener", "propuestas_vender", "rechazadas", "rechazos_por_motivo", "respaldos", "coincide_con_regla_%"]
     with open(base + ".csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=claves)
@@ -195,7 +206,9 @@ def figura(estrategias: list[dict], salida: dict, ruta: str) -> bool:
                     fontsize=9, color="#333", va="center")
     ax.axhline(salida["capital_inicial"], color="#999", linewidth=1, linestyle="--")
     v = salida["ventana"]
-    ax.set_title(f"Patrimonio en Paper (50,000 USDT, costo 0 %) · {v['desde']} → {v['hasta']} ({v['dias']} días)", fontsize=11)
+    p = salida["parametros"]
+    ax.set_title(f"Patrimonio en Paper (50,000 USDT, comisión {100 * p['costo']:g} %, deslizamiento {100 * p['deslizamiento']:g} %, "
+                 f"SL {100 * p['stop_loss']:g} % / TP {100 * p['take_profit']:g} %) · {v['desde']} → {v['hasta']} ({v['dias']} días)", fontsize=10)
     ax.set_ylabel("Patrimonio (USDT)")
     ax.set_xlabel("Fecha (vela diaria UTC)")
     ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda x, _: f"{x:,.0f}"))
@@ -213,8 +226,9 @@ def figura(estrategias: list[dict], salida: dict, ruta: str) -> bool:
 
 def tabla(estrategias: list[dict]):
     cols = [("Estrategia", "etiqueta", 42), ("Rend. %", "rendimiento_neto_%", 9), ("Patrimonio", "patrimonio_final", 12), ("Oper.", "operaciones", 6),
-            ("Win %", "win_rate_%", 7), ("DD máx %", "max_drawdown_%", 9), ("Lat. ms", "latencia_media_ms", 9), ("Rechaz.", "rechazadas", 8),
-            ("Respaldos", "respaldos", 9), ("Coinc. %", "coincide_con_regla_%", 9)]
+            ("Win %", "win_rate_%", 7), ("DD máx %", "max_drawdown_%", 9), ("Comis. USDT", "costos_totales", 12), ("Sal. SL", "salidas_stop_loss", 8),
+            ("Sal. TP", "salidas_take_profit", 8), ("Lat. ms", "latencia_media_ms", 9), ("Rechaz.", "rechazadas", 8),
+            ("Respaldos", "respaldos", 10), ("Coinc. %", "coincide_con_regla_%", 9)]
     print("".join(f"{t:<{w}}" for t, _, w in cols))
     for e in estrategias:
         celdas = []
@@ -234,16 +248,26 @@ def main(argv=None):
     ap.add_argument("--sin-llm", action="store_true", help="omite la estrategia con LLM (no se llama a ningún proveedor)")
     ap.add_argument("--proveedor", choices=["ollama", "localia"], help="proveedor del LLM para la estrategia con LLM (por defecto cfg.llm_proveedor)")
     ap.add_argument("--figura", action="store_true", help="genera docs/evidencia/fig_comparacion.png (requiere matplotlib)")
+    ap.add_argument("--costo", type=float, help="comisión por operación para esta corrida (fracción; por defecto cfg.costo = 0.001)")
+    ap.add_argument("--deslizamiento", type=float, help="deslizamiento en contra por operación (fracción; por defecto cfg.deslizamiento = 0.0005)")
+    ap.add_argument("--stop-loss", type=float, help="stop loss bajo el precio de entrada (fracción; por defecto cfg.stop_loss = 0.05)")
+    ap.add_argument("--take-profit", type=float, help="take profit sobre el precio de entrada (fracción; por defecto cfg.take_profit = 0.10)")
     args = ap.parse_args(argv)
 
     cfg = config()
+    sobre = {k: v for k, v in (("costo", args.costo), ("deslizamiento", args.deslizamiento), ("stop_loss", args.stop_loss), ("take_profit", args.take_profit)) if v is not None}
+    if sobre:
+        cfg = Config(**{**cfg.model_dump(), **sobre})                            # validación de rangos como en la config normal
+    parametros = {"costo": cfg.costo, "deslizamiento": cfg.deslizamiento, "stop_loss": cfg.stop_loss, "take_profit": cfg.take_profit,
+                  "exposicion_max": cfg.exposicion_max, "umbral": cfg.umbral, "filtro_sma20": cfg.filtro_sma20}
     ruta_salida = args.salida or getattr(cfg, "ruta_comparacion", os.path.join(AQUI, "datos", "comparacion.json"))
     precios = serie_auditada()
     desde, hasta = ventana(precios, args)
     f_desde, f_hasta = precios.fecha.iloc[desde].strftime("%Y-%m-%d"), precios.fecha.iloc[hasta].strftime("%Y-%m-%d")
     dias = hasta - desde + 1
     modelo = Modelo(cfg.modelo_version)
-    print(f"Ventana: {f_desde} → {f_hasta} ({dias} velas diarias) · modelo {modelo.version} · capital {cfg.capital_inicial:,.0f} USDT · costo {100 * cfg.costo:.2f} %")
+    print(f"Ventana: {f_desde} → {f_hasta} ({dias} velas diarias) · modelo {modelo.version} · capital {cfg.capital_inicial:,.0f} USDT · "
+          f"comisión {100 * cfg.costo:.2f} % · deslizamiento {100 * cfg.deslizamiento:.2f} % · stop loss {100 * cfg.stop_loss:g} % · take profit {100 * cfg.take_profit:g} %")
 
     t = time.perf_counter()
     sin = replay(cfg, modelo, precios, desde, hasta)
@@ -275,8 +299,8 @@ def main(argv=None):
 
     salida = {"generado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "ventana": {"desde": f_desde, "hasta": f_hasta, "dias": dias, "fuente": fuente_ventana(precios, desde)},
-              "capital_inicial": cfg.capital_inicial, "costo": cfg.costo, "llm": llm, "estrategias": estrategias,
-              "lectura": lectura(estrategias, dias, omitida)}
+              "capital_inicial": cfg.capital_inicial, "costo": cfg.costo, "parametros": parametros, "llm": llm, "estrategias": estrategias,
+              "lectura": lectura(estrategias, dias, omitida, parametros)}
     if omitida:
         salida["con_llm_omitida"] = omitida
     os.makedirs(os.path.dirname(os.path.abspath(ruta_salida)), exist_ok=True)

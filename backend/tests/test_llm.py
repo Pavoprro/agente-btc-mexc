@@ -144,7 +144,8 @@ def test_el_llm_no_ve_claves_ni_limites_y_authorization_solo_con_clave(cfg, mode
         assert cuerpo["format"]["properties"]["accion"]["enum"] == ["comprar", "mantener", "vender"] and cuerpo["options"]["temperature"] == 0.0
         assert [m["role"] for m in cuerpo["messages"]] == ["system", "user"]
         ctx = json.loads(cuerpo["messages"][1]["content"])
-        assert set(ctx) == {"activo", "fecha_vela", "cierre", "estimado_%", "umbral_%", "senal_regla", "dist_sma20_%", "vol20_%", "invertido", "unidades", "efectivo", "patrimonio"}
+        assert set(ctx) == {"activo", "fecha_vela", "cierre", "estimado_%", "umbral_%", "senal_regla", "dist_sma20_%", "vol20_%", "invertido", "unidades", "efectivo", "patrimonio",
+                            "niveles"}                           # niveles (entrada, SL, TP de la posición): el LLM los ve, pero los aplica el riesgo (1-dic)
         assert ctx["fecha_vela"] == velas[-1].fecha and ctx["cierre"] == velas[-1].close and ctx["senal_regla"] in ("comprar", "efectivo")
         if clave:
             assert req.headers.get("Authorization") == f"Bearer {clave}"

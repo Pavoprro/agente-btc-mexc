@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   api,
   claveInicial,
@@ -11,11 +11,15 @@ import {
   type Estado,
   type InfoLlm,
   type NombreProveedor,
+  type Orden,
   type Pronostico,
   type Salud,
 } from './api'
 import TiraDias from './components/TiraDias'
 import FichaLlm from './components/FichaLlm'
+import Ciclo7 from './components/Ciclo7'
+import { ChipBloqueo, ChipFuente, esSalida, modeloCorto, PROVEEDOR_CORTO } from './components/chips'
+import { useCambio, useConteo, useVisto } from './hooks'
 import Comparacion, { type EstadoComparacion } from './components/Comparacion'
 import ErroresControlados, { contarEscenarios } from './components/ErroresControlados'
 
@@ -28,25 +32,38 @@ const hora = (iso: string) => new Date(iso).toLocaleString('es-MX', { day: '2-di
 const MODO_TEXTO = { activo: 'Activo: revisa cada 5 minutos si cerró una vela', pausado: 'Pausado: conserva la posición, no procesa velas', detenido: 'Detenido' }
 const ACCION_TEXTO = { comprar: 'Comprar', mantener: 'Mantener', vender: 'Vender' }
 
-const PROVEEDOR_CORTO: Record<string, string> = { ollama: 'Ollama', localia: 'Local IA' }
-
-/** "ollama:llama3.2:3b" → "Ollama llama3.2:3b"; "localia:qwen2.5-coder:14b" → "Local IA qwen2.5-coder:14b"; sin prefijo se deja tal cual. */
-function modeloCorto(llm: string | null): string {
-  if (!llm) return ''
-  const [prefijo, ...resto] = llm.split(':')
-  const corto = prefijo ? PROVEEDOR_CORTO[prefijo] : undefined
-  return corto && resto.length > 0 ? `${corto} ${resto.join(':')}` : llm
+/** Cómo salió una venta: por stop loss / take profit (lo dice el ciclo de esa vela), a mano (liquidar) o por señal. */
+function salidaDeOrden(o: Orden, ciclos: Ciclo[]) {
+  if (o.origen === 'liquidar') return <span className="chip">Liquidación manual</span>
+  const salida = ciclos.find((c) => c.fecha_vela === o.fecha_vela)?.bloqueos.find(esSalida)
+  return salida ? <ChipBloqueo nombre={salida} /> : <span className="suave">señal</span>
 }
 
-/** Chip de la fuente de la propuesta: "regla", "LLM Ollama llama3.2:3b" o "regla (respaldo)" (valores del contrato del backend). */
-function ChipFuente({ ciclo }: { ciclo: Ciclo }) {
-  const esLlm = ciclo.fuente === 'llm'
-  const respaldo = ciclo.fuente.includes('respaldo')
-  const texto = esLlm ? `LLM ${modeloCorto(ciclo.llm)}`.trim() : ciclo.fuente
+/** "58,000.00 (−5 %)": precio de salida y su distancia a la entrada. */
+const precioConPct = (precio: number, entrada: number | null | undefined) => (entrada ? `${num(precio)} (${pct(precio / entrada - 1, 0)})` : num(precio))
+
+const ganancia = (g: number) => `${g > 0 ? '+' : g < 0 ? '−' : ''}${num(Math.abs(g))}`
+
+/** Sección que se revela al entrar en la vista (una vez). */
+function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const { ref, visto } = useVisto<HTMLDivElement>()
   return (
-    <span className={`chip${esLlm ? ' llm' : respaldo ? ' respaldo' : ''}`} title={esLlm && ciclo.llm ? `LLM: ${ciclo.llm}` : undefined}>
-      {texto}
-    </span>
+    <div ref={ref} className={`rev${visto ? ' visto' : ''} ${className}`.trim()}>
+      {children}
+    </div>
+  )
+}
+
+/** Tarjeta de la cuenta: cuenta de 0 al valor la primera vez y marca en color cuando cambia. */
+function Dato({ etiqueta, valor, formato, sub, subClase = 'suave' }: { etiqueta: string; valor: number; formato: (v: number) => string; sub: ReactNode; subClase?: string }) {
+  const mostrado = useConteo(valor)
+  const marca = useCambio(valor)
+  return (
+    <div className={`dato${marca ? ` cambio-${marca}` : ''}`}>
+      <span className="etiqueta">{etiqueta}</span>
+      <span className="valor">{formato(mostrado)}</span>
+      <span className={`sub ${subClase}`}>{sub}</span>
+    </div>
   )
 }
 
@@ -280,9 +297,12 @@ export default function App() {
     <div className="pantalla">
       <header className="barra">
         <div className="marca">
-          <span className={`punto ${sinBackend ? 'rojo' : 'verde'}`} aria-hidden="true"></span>
           <strong>Agente BTC/USDT</strong>
           <span className="suave">MEXC · velas diarias · Paper</span>
+          <span className={`estado-pill ${sinBackend ? 'rojo' : modo}`} title={sinBackend ? sinBackend : MODO_TEXTO[modo]}>
+            <span className={`punto ${sinBackend ? 'rojo' : modo === 'activo' ? 'verde pulso' : modo === 'pausado' ? 'ambar' : 'gris'}`} aria-hidden="true"></span>
+            {sinBackend ? 'sin backend' : modo}
+          </span>
         </div>
         {!autenticado ? (
           <form
@@ -321,7 +341,13 @@ export default function App() {
         </p>
       ) : null}
 
-      <section className={`hero${pron ? '' : ' vacio'}`}>
+      <section className={`hero${pron ? '' : ' vacio'}`} aria-label="La decisión de hoy">
+        <p className="hero-titulo">
+          <span className="ceja">La decisión de hoy</span>
+          <svg className="hilo" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="1" x2="100" y2="1" pathLength={1} />
+          </svg>
+        </p>
         <article className="numero">
           <p className="ceja">
             Última vela cerrada {pron && <span>· {fechaLarga(pron.fecha_vela)}</span>}
@@ -358,6 +384,18 @@ export default function App() {
             <p className="pie">{salud ? `${salud.modelo.nombre} · ${salud.modelo.version}` : ''}</p>
           )}
         </article>
+
+        <article className="numero decision">
+          <p className="ceja">Decisión final del agente</p>
+          <p className={`cifra texto ${ultimo ? ultimo.accion : ''}`}>{ultimo ? ACCION_TEXTO[ultimo.accion] : '—'}</p>
+          {ultimo ? (
+            <p className="pie">
+              vela del {ultimo.fecha_vela} · propuso <em>{ACCION_TEXTO[ultimo.propuesta].toLowerCase()}</em> <ChipFuente ciclo={ultimo} /> · {ultimo.motivo}
+            </p>
+          ) : (
+            <p className="pie">{autenticado ? 'Todavía no se ha procesado ninguna vela.' : 'Entra con la clave para ver la última decisión.'}</p>
+          )}
+        </article>
       </section>
 
       <section className="agente">
@@ -392,38 +430,44 @@ export default function App() {
         {cuenta ? (
           <>
             <div className="cuenta">
-              <div className="dato">
-                <span className="etiqueta">Patrimonio</span>
-                <span className="valor">{num(cuenta.patrimonio)}</span>
-                <span className={`sub ${cuenta['rendimiento_neto_%'] >= 0 ? 'sube' : 'baja'}`}>{pct(cuenta['rendimiento_neto_%'] / 100)} neto</span>
-              </div>
-              <div className="dato">
-                <span className="etiqueta">Efectivo</span>
-                <span className="valor">{num(cuenta.efectivo)}</span>
-                <span className="sub suave">USDT</span>
-              </div>
-              <div className="dato">
-                <span className="etiqueta">Posición</span>
-                <span className="valor">{cuenta.unidades.toFixed(6)}</span>
-                <span className="sub suave">BTC · {pct(cuenta.exposicion, 0)} expuesto</span>
-              </div>
-              <div className="dato">
-                <span className="etiqueta">Operaciones cerradas</span>
-                <span className="valor">{cuenta.operaciones_cerradas}</span>
-                <span className="sub suave">{cuenta['win_rate_%'] == null ? 'Win Rate no definido' : `Win Rate ${cuenta['win_rate_%'].toFixed(0)} %`}</span>
-              </div>
+              <Dato etiqueta="Patrimonio" valor={cuenta.patrimonio} formato={(v) => num(v)} sub={`${pct(cuenta['rendimiento_neto_%'] / 100)} neto`} subClase={cuenta['rendimiento_neto_%'] >= 0 ? 'sube' : 'baja'} />
+              <Dato etiqueta="Efectivo" valor={cuenta.efectivo} formato={(v) => num(v)} sub="USDT" />
+              <Dato etiqueta="Posición" valor={cuenta.unidades} formato={(v) => v.toFixed(6)} sub={`BTC · ${pct(cuenta.exposicion, 0)} expuesto`} />
+              <Dato
+                etiqueta="Operaciones cerradas"
+                valor={cuenta.operaciones_cerradas}
+                formato={(v) => Math.round(v).toString()}
+                sub={cuenta['win_rate_%'] == null ? 'Win Rate no definido' : `Win Rate ${cuenta['win_rate_%'].toFixed(0)} %`}
+              />
             </div>
+            {estado?.limites.stop_loss != null && estado.limites.take_profit != null && (
+              <p className="ultimo plan">
+                {cuenta.unidades > 0 && cuenta.precio_entrada != null ? (
+                  <>
+                    <span>
+                      <span className="suave">Entrada</span> <strong>{num(cuenta.precio_entrada)}</strong>
+                    </span>
+                    <span>
+                      <span className="suave">Stop loss</span>{' '}
+                      <strong className="baja">{cuenta.stop_loss_precio != null ? precioConPct(cuenta.stop_loss_precio, cuenta.precio_entrada) : '—'}</strong>
+                    </span>
+                    <span>
+                      <span className="suave">Take profit</span>{' '}
+                      <strong className="sube">{cuenta.take_profit_precio != null ? precioConPct(cuenta.take_profit_precio, cuenta.precio_entrada) : '—'}</strong>
+                    </span>
+                    <span className="suave">USDT · se evalúan al cierre de cada vela</span>
+                  </>
+                ) : (
+                  <>
+                    Sin posición · la próxima compra fija stop loss {pct(-estado.limites.stop_loss, 0)} y take profit {pct(estado.limites.take_profit, 0)} al entrar
+                  </>
+                )}
+              </p>
+            )}
             {ultimo ? (
               <div className="ultimo-ciclo">
-                <p className="ultimo">
-                  Último ciclo: vela del <strong>{ultimo.fecha_vela}</strong>, cierre {num(ultimo.cierre)}, estimado{' '}
-                  <span className={ultimo.estimado >= 0 ? 'sube' : 'baja'}>{pct(ultimo.estimado, 3)}</span> → propuesta <em>{ACCION_TEXTO[ultimo.propuesta].toLowerCase()}</em>{' '}
-                  <ChipFuente ciclo={ultimo} /> → riesgo: <strong>{ACCION_TEXTO[ultimo.accion]}</strong>. {ultimo.motivo}. {ultimo.latencia_ms} ms
-                  {ultimo.llm_ms != null ? `, de los que el LLM tomó ${Math.round(ultimo.llm_ms)} ms` : ''}.
-                </p>
-                <p className="ultimo justificacion">
-                  <span className="suave">Justificación de la propuesta:</span> {ultimo.justificacion}
-                </p>
+                <p className="ceja">Último ciclo, paso por paso</p>
+                <Ciclo7 ciclo={ultimo} umbral={estado?.limites.umbral ?? salud?.paper.umbral ?? 0.001} maxAntiguedadH={estado?.limites.max_antiguedad_h ?? salud?.paper.max_antiguedad_h ?? 36} />
               </div>
             ) : (
               <p className="ultimo">Todavía no se ha procesado ninguna vela. Inicia el agente o corre un ciclo ahora.</p>
@@ -434,6 +478,7 @@ export default function App() {
         )}
       </section>
 
+      <Reveal>
       <section className="tira">
         <div className="tira-cabeza">
           <h2>Los 20 días que ve el modelo</h2>
@@ -454,8 +499,10 @@ export default function App() {
           </div>
         )}
       </section>
+      </Reveal>
 
       {bitacora && bitacora.ciclos.length > 0 && (
+        <Reveal>
         <section className="bitacora">
           <div className="tira-cabeza">
             <h2>Bitácora: una línea por vela procesada</h2>
@@ -491,7 +538,15 @@ export default function App() {
                           {abierta ? 'ocultar' : 'ver justificación'}
                         </button>
                       </td>
-                      <td className={`accion ${c.accion}`}>{ACCION_TEXTO[c.accion]}</td>
+                      <td className={`accion ${c.accion}`}>
+                        {ACCION_TEXTO[c.accion]}
+                        {c.bloqueos.filter(esSalida).map((b) => (
+                          <span key={b}>
+                            {' '}
+                            <ChipBloqueo nombre={b} />
+                          </span>
+                        ))}
+                      </td>
                       <td className="motivo">{c.motivo}</td>
                       <td>{c.unidades.toFixed(6)}</td>
                       <td>{num(c.patrimonio)}</td>
@@ -499,6 +554,7 @@ export default function App() {
                     abierta ? (
                       <tr key={c.fecha_vela + '-detalle'} className="detalle">
                         <td colSpan={8}>
+                          <div className="despliegue"><div>
                           <p>
                             <span className="suave">
                               Justificación ({c.fuente}
@@ -512,10 +568,14 @@ export default function App() {
                             </p>
                           )}
                           {c.bloqueos.length > 0 && (
-                            <p>
-                              <span className="suave">Bloqueos de riesgo:</span> {c.bloqueos.join(' · ')}
+                            <p className="chips">
+                              <span className="suave">{c.bloqueos.every(esSalida) ? 'Salida ejecutada por el riesgo:' : 'Bloqueos de riesgo:'}</span>{' '}
+                              {c.bloqueos.map((b) => (
+                                <ChipBloqueo key={b} nombre={b} />
+                              ))}
                             </p>
                           )}
+                          </div></div>
                         </td>
                       </tr>
                     ) : null,
@@ -524,18 +584,73 @@ export default function App() {
               </tbody>
             </table>
           </div>
+          {bitacora.ordenes.length > 0 && (
+            <>
+              <h3 className="ordenes-titulo">
+                Órdenes <span className="suave">· mercado = cierre de la vela; ejecutado = con deslizamiento; stop loss y take profit se fijan en la compra</span>
+              </h3>
+              <div className="bitacora-lienzo">
+                <table className="ordenes">
+                  <thead>
+                    <tr>
+                      <th>Vela</th>
+                      <th>Lado</th>
+                      <th>Mercado</th>
+                      <th>Ejecutado</th>
+                      <th>Cantidad</th>
+                      <th>Monto</th>
+                      <th>Costo</th>
+                      <th>Stop loss</th>
+                      <th>Take profit</th>
+                      <th>Ganancia</th>
+                      <th>Salida</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...bitacora.ordenes].reverse().map((o, i) => (
+                      <tr key={`${o.fecha_vela ?? ''}-${o.lado}-${o.creado_utc ?? i}`}>
+                        <td>{o.fecha_vela ?? '—'}</td>
+                        <td className={`accion ${o.lado}`}>{ACCION_TEXTO[o.lado]}</td>
+                        <td>{o.precio_mercado != null ? num(o.precio_mercado) : '—'}</td>
+                        <td>{num(o.precio)}</td>
+                        <td>{o.cantidad.toFixed(6)}</td>
+                        <td>{num(o.monto)}</td>
+                        <td>{num(o.costo)}</td>
+                        <td className="baja">{o.lado === 'comprar' && o.stop_loss_precio != null ? precioConPct(o.stop_loss_precio, o.precio) : '—'}</td>
+                        <td className="sube">{o.lado === 'comprar' && o.take_profit_precio != null ? precioConPct(o.take_profit_precio, o.precio) : '—'}</td>
+                        <td className={o.ganancia_operacion == null ? '' : o.ganancia_operacion >= 0 ? 'sube' : 'baja'}>
+                          {o.ganancia_operacion == null ? '—' : ganancia(o.ganancia_operacion)}
+                        </td>
+                        <td>{o.lado === 'vender' ? salidaDeOrden(o, bitacora.ciclos) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
           {bitacora.errores.length > 0 && (
             <p className="ultimo">
               Últimos errores: {bitacora.errores.slice(-3).map((e) => `${hora(e.creado_utc)} · ${e.tipo}: ${e.detalle}`).join(' · ')}
             </p>
           )}
         </section>
+        </Reveal>
       )}
 
-      {bitacora && <ErroresControlados escenarios={escenarios} entradas={ENTRADAS_BITACORA} />}
+      {bitacora && (
+        <Reveal>
+          <ErroresControlados escenarios={escenarios} entradas={ENTRADAS_BITACORA} />
+        </Reveal>
+      )}
 
-      {autenticado && <Comparacion datos={comparacion} estado={estadoComparacion} mensajeError={errorComparacion} onActualizar={() => cargarComparacion(claveRef.current)} />}
+      {autenticado && (
+        <Reveal>
+          <Comparacion datos={comparacion} estado={estadoComparacion} mensajeError={errorComparacion} onActualizar={() => cargarComparacion(claveRef.current)} />
+        </Reveal>
+      )}
 
+      <Reveal>
       <section className="fichas">
         <article className="ficha">
           <h2>Modelo</h2>
@@ -584,10 +699,23 @@ export default function App() {
             <dl>
               <div>
                 <dt>Capital</dt>
+                <dd>{num(salud.paper.capital_inicial, 0)} USDT</dd>
+              </div>
+              <div>
+                <dt>Costos</dt>
                 <dd>
-                  {num(salud.paper.capital_inicial, 0)} USDT · costo {(100 * salud.paper.costo).toFixed(2)} % por operación
+                  comisión {(100 * salud.paper.costo).toFixed(2)} % por operación
+                  {salud.paper.deslizamiento != null ? ` · deslizamiento ${(100 * salud.paper.deslizamiento).toFixed(2)} % sobre el cierre` : ''}
                 </dd>
               </div>
+              {salud.paper.stop_loss != null && salud.paper.take_profit != null && (
+                <div>
+                  <dt>Stop loss y take profit</dt>
+                  <dd>
+                    {pct(-salud.paper.stop_loss, 0)} y {pct(salud.paper.take_profit, 0)} desde el precio de entrada. Se fijan antes de cada compra; se evalúan al cierre de cada vela, igual que en el replay
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Exposición máxima</dt>
                 <dd>{(100 * salud.paper.exposicion_max).toFixed(0)} % del efectivo en una compra, sin apalancamiento ni cortos</dd>
@@ -630,6 +758,7 @@ export default function App() {
           onCambiar={cambiarProveedor}
         />
       </section>
+      </Reveal>
 
       <footer>
         Juan Pablo Escalera Boites · Ciencia de Datos Aplicada a la Economía · Ibero León · 2026 · backend {salud?.backend ?? '—'}. Es un simulador: el pronóstico no es una

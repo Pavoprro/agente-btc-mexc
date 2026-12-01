@@ -75,7 +75,8 @@ def crear_app(cfg: Config | None = None, modelo: Modelo | None = None, obtener_v
         return {"estado": "ok", "backend": __version__, "activo": cfg.simbolo, "intervalo": cfg.intervalo,
                 "modelo": modelo.resumen(), "llm": selector.info(),
                 "agente": {"modo": registro.modo(), **registro.conteos()},
-                "paper": {"capital_inicial": cfg.capital_inicial, "costo": cfg.costo, "exposicion_max": cfg.exposicion_max,
+                "paper": {"capital_inicial": cfg.capital_inicial, "costo": cfg.costo, "deslizamiento": cfg.deslizamiento, "stop_loss": cfg.stop_loss,
+                          "take_profit": cfg.take_profit, "exposicion_max": cfg.exposicion_max,
                           "perdida_diaria_max": cfg.perdida_diaria_max, "max_antiguedad_h": cfg.max_antiguedad_h, "filtro_sma20": cfg.filtro_sma20,
                           "umbral": cfg.umbral, "ordenes_reales": "deshabilitadas (no existe la ruta)"},
                 "hora_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}
@@ -170,7 +171,11 @@ def crear_app(cfg: Config | None = None, modelo: Modelo | None = None, obtener_v
         if not os.path.isfile(cfg.ruta_comparacion):
             raise HTTPException(status_code=404, detail="aún no se corre comparar.py")
         with open(cfg.ruta_comparacion, encoding="utf-8") as f:
-            return json.load(f)
+            d = json.load(f)
+        if "parametros" not in d:                      # JSON de antes del 1-dic: costo 0 %, sin deslizamiento ni stop loss / take profit
+            d["parametros"] = {"costo": d.get("costo", 0.0), "deslizamiento": 0.0, "stop_loss": None, "take_profit": None,
+                               "exposicion_max": None, "umbral": None, "filtro_sma20": None}
+        return d
 
     app.include_router(api)
     if os.path.isdir(PANEL):

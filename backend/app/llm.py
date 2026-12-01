@@ -28,7 +28,8 @@ ESQUEMA_PROPUESTA = {  # lo que Ollama usa como `format`: el modelo solo puede r
 SISTEMA = (
     "Eres el módulo de decisión de un agente de inversión en modo Paper (simulado) sobre BTC/USDT en MEXC. Recibirás la última vela "
     "cerrada, el rendimiento estimado por un modelo de regresión para mañana, el umbral de la regla, la señal de la regla, la distancia "
-    "del cierre a su SMA20, la volatilidad diaria de 20 días y el estado de la cuenta. Responde SOLO un JSON con exactamente estas claves: "
+    "del cierre a su SMA20, la volatilidad diaria de 20 días, el estado de la cuenta y, si hay posición, su precio de entrada con los niveles "
+    "de stop loss y take profit (los aplica el control de riesgo del agente, no tú). Responde SOLO un JSON con exactamente estas claves: "
     '"accion" ("comprar", "mantener" o "vender"), "simbolo" y "fecha_vela" (cópialos tal cual del contexto), "justificacion" (1 o 2 frases, '
     "máximo 200 caracteres, en español, citando las cifras que usaste). Reglas: no puedes comprar si ya estás invertido ni vender si no "
     'tienes posición (en esos casos responde "mantener"); no inventes precios ni cifras; no tienes acceso a límites de riesgo ni a claves '
@@ -98,7 +99,8 @@ def mensaje_usuario(contexto: dict) -> dict:
             "dist_sma20_%": round(100 * contexto["dist_sma20"], 3) if contexto.get("dist_sma20") is not None else None,
             "vol20_%": round(100 * contexto["vol20"], 3) if contexto.get("vol20") is not None else None,
             "invertido": contexto["invertido"], "unidades": contexto["unidades"], "efectivo": round(contexto["efectivo"], 2),
-            "patrimonio": round(contexto["patrimonio"], 2) if contexto.get("patrimonio") is not None else None}
+            "patrimonio": round(contexto["patrimonio"], 2) if contexto.get("patrimonio") is not None else None,
+            "niveles": contexto.get("niveles")}
 
 
 def mensajes(contexto: dict) -> list[dict]:

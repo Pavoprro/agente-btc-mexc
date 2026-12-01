@@ -10,6 +10,20 @@ const pctFirmado = (x: number, d = 2) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${M
 /** Nombre legible del proveedor con el que se corrió la estrategia con LLM (mismo valor que llm.proveedor en comparacion.json). */
 const NOMBRE_PROVEEDOR: Record<string, string> = { ollama: 'Ollama local', localia: 'Local IA (servidor del profe)' }
 const hora = (iso: string) => new Date(iso).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+const pctFraccion = (x: number, d = 2) => `${(100 * x).toFixed(d)} %`
+
+/** "comisión 0.10 %, deslizamiento 0.05 %, stop loss 5 %, take profit 10 %": solo los parámetros que el JSON trae. */
+function textoParametros(p: NonNullable<DatosComparacion['parametros']>): string {
+  const partes: string[] = []
+  if (p.costo != null) partes.push(`comisión ${pctFraccion(p.costo)}`)
+  if (p.deslizamiento != null) partes.push(`deslizamiento ${pctFraccion(p.deslizamiento)}`)
+  if (p.stop_loss != null) partes.push(`stop loss ${pctFraccion(p.stop_loss, 0)}`)
+  if (p.take_profit != null) partes.push(`take profit ${pctFraccion(p.take_profit, 0)}`)
+  if (p.exposicion_max != null) partes.push(`exposición máxima ${pctFraccion(p.exposicion_max, 0)}`)
+  if (p.umbral != null) partes.push(`umbral ${pctFraccion(p.umbral)}`)
+  if (p.filtro_sma20 != null) partes.push(p.filtro_sma20 ? 'filtro SMA20 encendido' : 'filtro SMA20 apagado')
+  return partes.join(', ')
+}
 
 export default function Comparacion({
   datos,
@@ -24,6 +38,9 @@ export default function Comparacion({
 }) {
   const estrategias = datos?.estrategias ?? []
   const conRespaldos = estrategias.some((e) => e.respaldos != null || e['coincide_con_regla_%'] != null)
+  const conSalidas = estrategias.some((e) => e.salidas_stop_loss != null || e.salidas_take_profit != null)
+  const conCostos = estrategias.some((e) => e.costos_totales != null)
+  const parametros = datos?.parametros && textoParametros(datos.parametros)
 
   return (
     <section className="bitacora comparacion">
@@ -61,6 +78,8 @@ export default function Comparacion({
                   <th>Drawdown máx.</th>
                   <th>Latencia media</th>
                   <th>Rechazadas</th>
+                  {conSalidas && <th title="Ventas que ejecutó el riesgo por stop loss / take profit">Salidas SL/TP</th>}
+                  {conCostos && <th title="Comisiones y deslizamiento pagados, en USDT">Costos</th>}
                   {conRespaldos && <th>Respaldos</th>}
                   {conRespaldos && <th>Coincide con la regla</th>}
                 </tr>
@@ -88,6 +107,8 @@ export default function Comparacion({
                       {e.rechazadas}
                       {e.ciclos ? <span className="suave"> / {e.ciclos}</span> : null}
                     </td>
+                    {conSalidas && <td>{e.salidas_stop_loss != null || e.salidas_take_profit != null ? `${e.salidas_stop_loss ?? 0} / ${e.salidas_take_profit ?? 0}` : '—'}</td>}
+                    {conCostos && <td>{e.costos_totales != null ? num(e.costos_totales) : '—'}</td>}
                     {conRespaldos && <td>{e.respaldos ?? '—'}</td>}
                     {conRespaldos && <td>{e['coincide_con_regla_%'] != null ? `${e['coincide_con_regla_%'].toFixed(0)} %` : '—'}</td>}
                   </tr>
@@ -95,6 +116,7 @@ export default function Comparacion({
               </tbody>
             </table>
           </div>
+          {parametros && <p className="ultimo pie-tabla">Misma ventana y mismo Paper: {parametros}.</p>}
           <div className="curvas-lienzo">
             <CurvasComparacion estrategias={estrategias} capitalInicial={datos.capital_inicial} />
           </div>

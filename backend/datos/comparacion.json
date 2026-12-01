@@ -1,5 +1,5 @@
 {
- "generado_utc": "2026-11-29T01:18:10+00:00",
+ "generado_utc": "2026-12-01T20:07:50+00:00",
  "ventana": {
   "desde": "2026-07-12",
   "hasta": "2026-11-08",
@@ -7,7 +7,16 @@
   "fuente": "serie auditada btcusdt_1d_auditado.csv (cierres diarios de MEXC, corte del Avance 5); la ventana cae dentro de la partición TE del Avance 5 (2025-08-20 → 2026-11-07), que el modelo nunca vio al entrenar"
  },
  "capital_inicial": 50000.0,
- "costo": 0.0,
+ "costo": 0.001,
+ "parametros": {
+  "costo": 0.001,
+  "deslizamiento": 0.0005,
+  "stop_loss": 0.05,
+  "take_profit": 0.1,
+  "exposicion_max": 1.0,
+  "umbral": 0.001,
+  "filtro_sma20": true
+ },
  "llm": {
   "proveedor": "ollama",
   "modelo": "llama3.2:3b",
@@ -22,13 +31,14 @@
   {
    "clave": "sin_llm",
    "etiqueta": "Sin LLM (regla + riesgo)",
-   "rendimiento_neto_%": 8.9516,
-   "patrimonio_final": 54475.79,
+   "rendimiento_neto_%": 3.5343,
+   "patrimonio_final": 51767.14,
    "operaciones": 17,
    "win_rate_%": 47.0588,
-   "max_drawdown_%": -6.6893,
-   "latencia_media_ms": 0.3225,
+   "max_drawdown_%": -8.4913,
+   "latencia_media_ms": 0.2908,
    "ciclos": 120,
+   "costos_totales": 1797.9772,
    "propuestas": {
     "comprar": 28,
     "mantener": 75,
@@ -38,6 +48,8 @@
    "rechazos_por_motivo": {
     "filtro_sma20": 11
    },
+   "salidas_stop_loss": 0,
+   "salidas_take_profit": 0,
    "errores_por_tipo": {},
    "curva": [
     {
@@ -46,997 +58,1004 @@
     },
     {
      "fecha": "2026-07-13",
-     "patrimonio": 50000.0
+     "patrimonio": 49925.09
     },
     {
      "fecha": "2026-07-14",
-     "patrimonio": 52176.86
+     "patrimonio": 52020.57
     },
     {
      "fecha": "2026-07-15",
-     "patrimonio": 52176.86
+     "patrimonio": 51942.63
     },
     {
      "fecha": "2026-07-16",
-     "patrimonio": 51435.47
+     "patrimonio": 51127.78
     },
     {
      "fecha": "2026-07-17",
-     "patrimonio": 51435.47
+     "patrimonio": 51051.18
     },
     {
      "fecha": "2026-07-18",
-     "patrimonio": 52164.43
+     "patrimonio": 51697.06
     },
     {
      "fecha": "2026-07-19",
-     "patrimonio": 52164.43
+     "patrimonio": 51619.6
     },
     {
      "fecha": "2026-07-20",
-     "patrimonio": 52594.34
+     "patrimonio": 51966.98
     },
     {
      "fecha": "2026-07-21",
-     "patrimonio": 52594.34
+     "patrimonio": 51966.98
     },
     {
      "fecha": "2026-07-22",
-     "patrimonio": 52594.34
+     "patrimonio": 51889.12
     },
     {
      "fecha": "2026-07-23",
-     "patrimonio": 51776.32
+     "patrimonio": 51082.07
     },
     {
      "fecha": "2026-07-24",
-     "patrimonio": 51030.08
+     "patrimonio": 50345.83
     },
     {
      "fecha": "2026-07-25",
-     "patrimonio": 51212.0
+     "patrimonio": 50449.54
     },
     {
      "fecha": "2026-07-26",
-     "patrimonio": 51212.0
+     "patrimonio": 50449.54
     },
     {
      "fecha": "2026-07-27",
-     "patrimonio": 51212.0
+     "patrimonio": 50449.54
     },
     {
      "fecha": "2026-07-28",
-     "patrimonio": 51212.0
+     "patrimonio": 50449.54
     },
     {
      "fecha": "2026-07-29",
-     "patrimonio": 51212.0
+     "patrimonio": 50449.54
     },
     {
      "fecha": "2026-07-30",
-     "patrimonio": 51212.0
+     "patrimonio": 50373.95
     },
     {
      "fecha": "2026-07-31",
-     "patrimonio": 49721.3
+     "patrimonio": 48907.65
     },
     {
      "fecha": "2026-08-01",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-02",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-03",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-04",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-05",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-06",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-07",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-08",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-09",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-10",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-11",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-12",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-13",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-14",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-15",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-16",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-17",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-18",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-19",
-     "patrimonio": 49669.9
+     "patrimonio": 48783.83
     },
     {
      "fecha": "2026-08-20",
-     "patrimonio": 49669.9
+     "patrimonio": 48710.75
     },
     {
      "fecha": "2026-08-21",
-     "patrimonio": 53286.54
+     "patrimonio": 52179.18
     },
     {
      "fecha": "2026-08-22",
-     "patrimonio": 53286.54
+     "patrimonio": 52101.0
     },
     {
      "fecha": "2026-08-23",
-     "patrimonio": 53747.34
+     "patrimonio": 52551.55
     },
     {
      "fecha": "2026-08-24",
-     "patrimonio": 54610.31
+     "patrimonio": 53395.32
     },
     {
      "fecha": "2026-08-25",
-     "patrimonio": 54287.66
+     "patrimonio": 53079.85
     },
     {
      "fecha": "2026-08-26",
-     "patrimonio": 54630.64
+     "patrimonio": 53335.1
     },
     {
      "fecha": "2026-08-27",
-     "patrimonio": 54630.64
+     "patrimonio": 53335.1
     },
     {
      "fecha": "2026-08-28",
-     "patrimonio": 54630.64
+     "patrimonio": 53255.19
     },
     {
      "fecha": "2026-08-29",
-     "patrimonio": 54911.19
+     "patrimonio": 53528.67
     },
     {
      "fecha": "2026-08-30",
-     "patrimonio": 54536.7
+     "patrimonio": 53163.61
     },
     {
      "fecha": "2026-08-31",
-     "patrimonio": 55149.14
+     "patrimonio": 53680.01
     },
     {
      "fecha": "2026-09-01",
-     "patrimonio": 55149.14
+     "patrimonio": 53599.58
     },
     {
      "fecha": "2026-09-02",
-     "patrimonio": 55082.24
+     "patrimonio": 53534.56
     },
     {
      "fecha": "2026-09-03",
-     "patrimonio": 57880.03
+     "patrimonio": 56169.39
     },
     {
      "fecha": "2026-09-04",
-     "patrimonio": 57880.03
+     "patrimonio": 56085.24
     },
     {
      "fecha": "2026-09-05",
-     "patrimonio": 58016.67
+     "patrimonio": 56217.65
     },
     {
      "fecha": "2026-09-06",
-     "patrimonio": 58381.06
+     "patrimonio": 56570.73
     },
     {
      "fecha": "2026-09-07",
-     "patrimonio": 57490.88
+     "patrimonio": 55624.62
     },
     {
      "fecha": "2026-09-08",
-     "patrimonio": 57490.88
+     "patrimonio": 55541.27
     },
     {
      "fecha": "2026-09-09",
-     "patrimonio": 57390.07
+     "patrimonio": 55360.74
     },
     {
      "fecha": "2026-09-10",
-     "patrimonio": 57390.07
+     "patrimonio": 55360.74
     },
     {
      "fecha": "2026-09-11",
-     "patrimonio": 57390.07
+     "patrimonio": 55360.74
     },
     {
      "fecha": "2026-09-12",
-     "patrimonio": 57390.07
+     "patrimonio": 55360.74
     },
     {
      "fecha": "2026-09-13",
-     "patrimonio": 57390.07
+     "patrimonio": 55360.74
     },
     {
      "fecha": "2026-09-14",
-     "patrimonio": 57390.07
+     "patrimonio": 55360.74
     },
     {
      "fecha": "2026-09-15",
-     "patrimonio": 57390.07
+     "patrimonio": 55360.74
     },
     {
      "fecha": "2026-09-16",
-     "patrimonio": 57390.07
+     "patrimonio": 55360.74
     },
     {
      "fecha": "2026-09-17",
-     "patrimonio": 57390.07
+     "patrimonio": 55360.74
     },
     {
      "fecha": "2026-09-18",
-     "patrimonio": 57390.07
+     "patrimonio": 55360.74
     },
     {
      "fecha": "2026-09-19",
-     "patrimonio": 57390.07
+     "patrimonio": 55277.8
     },
     {
      "fecha": "2026-09-20",
-     "patrimonio": 57343.54
+     "patrimonio": 55150.17
     },
     {
      "fecha": "2026-09-21",
-     "patrimonio": 57343.54
+     "patrimonio": 55150.17
     },
     {
      "fecha": "2026-09-22",
-     "patrimonio": 57343.54
+     "patrimonio": 55067.54
     },
     {
      "fecha": "2026-09-23",
-     "patrimonio": 56147.36
+     "patrimonio": 53918.83
     },
     {
      "fecha": "2026-09-24",
-     "patrimonio": 56143.17
+     "patrimonio": 53833.96
     },
     {
      "fecha": "2026-09-25",
-     "patrimonio": 56143.17
+     "patrimonio": 53833.96
     },
     {
      "fecha": "2026-09-26",
-     "patrimonio": 56143.17
+     "patrimonio": 53833.96
     },
     {
      "fecha": "2026-09-27",
-     "patrimonio": 56143.17
+     "patrimonio": 53753.3
     },
     {
      "fecha": "2026-09-28",
-     "patrimonio": 55492.73
+     "patrimonio": 53050.87
     },
     {
      "fecha": "2026-09-29",
-     "patrimonio": 55492.73
+     "patrimonio": 53050.87
     },
     {
      "fecha": "2026-09-30",
-     "patrimonio": 55492.73
+     "patrimonio": 52971.39
     },
     {
      "fecha": "2026-10-01",
-     "patrimonio": 56313.31
+     "patrimonio": 53674.08
     },
     {
      "fecha": "2026-10-02",
-     "patrimonio": 56313.31
+     "patrimonio": 53593.66
     },
     {
      "fecha": "2026-10-03",
-     "patrimonio": 56471.38
+     "patrimonio": 53744.1
     },
     {
      "fecha": "2026-10-04",
-     "patrimonio": 57646.79
+     "patrimonio": 54862.75
     },
     {
      "fecha": "2026-10-05",
-     "patrimonio": 57158.26
+     "patrimonio": 54397.81
     },
     {
      "fecha": "2026-10-06",
-     "patrimonio": 57009.48
+     "patrimonio": 54256.21
     },
     {
      "fecha": "2026-10-07",
-     "patrimonio": 55520.77
+     "patrimonio": 52839.4
     },
     {
      "fecha": "2026-10-08",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-09",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-10",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-11",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-12",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-13",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-14",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-15",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-16",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-17",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-18",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-19",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-20",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-21",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-22",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-23",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-24",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-25",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-26",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-27",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-28",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-29",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-30",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-10-31",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-11-01",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-11-02",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-11-03",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-11-04",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-11-05",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-11-06",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-11-07",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     },
     {
      "fecha": "2026-11-08",
-     "patrimonio": 54475.79
+     "patrimonio": 51767.14
     }
    ]
   },
   {
    "clave": "con_llm",
    "etiqueta": "Con LLM (Ollama llama3.2:3b + riesgo)",
-   "rendimiento_neto_%": -2.4551,
-   "patrimonio_final": 48772.45,
-   "operaciones": 25,
-   "win_rate_%": 36.0,
-   "max_drawdown_%": -10.3424,
-   "latencia_media_ms": 6011.3183,
+   "rendimiento_neto_%": 1.9793,
+   "patrimonio_final": 50989.65,
+   "operaciones": 20,
+   "win_rate_%": 30.0,
+   "max_drawdown_%": -8.8427,
+   "latencia_media_ms": 2226.3817,
    "ciclos": 120,
+   "costos_totales": 2019.7562,
    "propuestas": {
-    "comprar": 43,
-    "mantener": 52,
-    "vender": 25
+    "comprar": 37,
+    "mantener": 63,
+    "vender": 20
    },
-   "rechazadas": 18,
+   "rechazadas": 17,
    "rechazos_por_motivo": {
-    "filtro_sma20": 18
+    "filtro_sma20": 17,
+    "take_profit": 1
    },
-   "respaldos": 0,
-   "errores_por_tipo": {},
-   "coincide_con_regla_%": 75.8333,
+   "respaldos": 1,
+   "salidas_stop_loss": 0,
+   "salidas_take_profit": 1,
+   "errores_por_tipo": {
+    "propuesta_invalida": 1
+   },
+   "coincide_con_regla_%": 64.1667,
    "curva": [
     {
      "fecha": "2026-07-12",
-     "patrimonio": 50000.0
+     "patrimonio": 49925.09
     },
     {
      "fecha": "2026-07-13",
-     "patrimonio": 48860.74
+     "patrimonio": 48714.38
     },
     {
      "fecha": "2026-07-14",
-     "patrimonio": 48860.74
+     "patrimonio": 48714.38
     },
     {
      "fecha": "2026-07-15",
-     "patrimonio": 48860.74
+     "patrimonio": 48641.39
     },
     {
      "fecha": "2026-07-16",
-     "patrimonio": 48166.47
+     "patrimonio": 47950.24
     },
     {
      "fecha": "2026-07-17",
-     "patrimonio": 48166.47
+     "patrimonio": 47952.16
     },
     {
      "fecha": "2026-07-18",
-     "patrimonio": 48849.1
+     "patrimonio": 47952.16
     },
     {
      "fecha": "2026-07-19",
-     "patrimonio": 48849.1
+     "patrimonio": 47880.31
     },
     {
      "fecha": "2026-07-20",
-     "patrimonio": 49251.68
+     "patrimonio": 48274.92
     },
     {
      "fecha": "2026-07-21",
-     "patrimonio": 49251.68
+     "patrimonio": 49233.76
     },
     {
      "fecha": "2026-07-22",
-     "patrimonio": 49251.68
+     "patrimonio": 48834.72
     },
     {
      "fecha": "2026-07-23",
-     "patrimonio": 48485.65
+     "patrimonio": 48761.55
     },
     {
      "fecha": "2026-07-24",
-     "patrimonio": 48485.65
+     "patrimonio": 47986.7
     },
     {
      "fecha": "2026-07-25",
-     "patrimonio": 48485.65
+     "patrimonio": 47986.7
     },
     {
      "fecha": "2026-07-26",
-     "patrimonio": 48485.65
+     "patrimonio": 47986.7
     },
     {
      "fecha": "2026-07-27",
-     "patrimonio": 48485.65
+     "patrimonio": 47986.7
     },
     {
      "fecha": "2026-07-28",
-     "patrimonio": 48485.65
+     "patrimonio": 47986.7
     },
     {
      "fecha": "2026-07-29",
-     "patrimonio": 48485.65
+     "patrimonio": 47986.7
     },
     {
      "fecha": "2026-07-30",
-     "patrimonio": 48485.65
+     "patrimonio": 47914.81
     },
     {
      "fecha": "2026-07-31",
-     "patrimonio": 47074.32
+     "patrimonio": 46450.33
     },
     {
      "fecha": "2026-08-01",
-     "patrimonio": 47074.32
+     "patrimonio": 46450.33
     },
     {
      "fecha": "2026-08-02",
-     "patrimonio": 47074.32
+     "patrimonio": 46450.33
     },
     {
      "fecha": "2026-08-03",
-     "patrimonio": 47074.32
+     "patrimonio": 46450.33
     },
     {
      "fecha": "2026-08-04",
-     "patrimonio": 47074.32
+     "patrimonio": 46450.33
     },
     {
      "fecha": "2026-08-05",
-     "patrimonio": 47074.32
+     "patrimonio": 46450.33
     },
     {
      "fecha": "2026-08-06",
-     "patrimonio": 47074.32
+     "patrimonio": 46450.33
     },
     {
      "fecha": "2026-08-07",
-     "patrimonio": 47074.32
+     "patrimonio": 46380.74
     },
     {
      "fecha": "2026-08-08",
-     "patrimonio": 47104.24
+     "patrimonio": 46410.21
     },
     {
      "fecha": "2026-08-09",
-     "patrimonio": 47061.93
+     "patrimonio": 46368.53
     },
     {
      "fecha": "2026-08-10",
-     "patrimonio": 46399.24
+     "patrimonio": 45647.06
     },
     {
      "fecha": "2026-08-11",
-     "patrimonio": 46399.24
+     "patrimonio": 45647.06
     },
     {
      "fecha": "2026-08-12",
-     "patrimonio": 46399.24
+     "patrimonio": 45647.06
     },
     {
      "fecha": "2026-08-13",
-     "patrimonio": 46399.24
+     "patrimonio": 45647.06
     },
     {
      "fecha": "2026-08-14",
-     "patrimonio": 46399.24
+     "patrimonio": 45647.06
     },
     {
      "fecha": "2026-08-15",
-     "patrimonio": 46399.24
+     "patrimonio": 45647.06
     },
     {
      "fecha": "2026-08-16",
-     "patrimonio": 46399.24
+     "patrimonio": 45647.06
     },
     {
      "fecha": "2026-08-17",
-     "patrimonio": 46399.24
+     "patrimonio": 45647.06
     },
     {
      "fecha": "2026-08-18",
-     "patrimonio": 46399.24
+     "patrimonio": 45578.67
     },
     {
      "fecha": "2026-08-19",
-     "patrimonio": 49696.5
+     "patrimonio": 48817.62
     },
     {
      "fecha": "2026-08-20",
-     "patrimonio": 49696.5
+     "patrimonio": 51330.9
     },
     {
      "fecha": "2026-08-21",
-     "patrimonio": 53315.08
+     "patrimonio": 51253.99
     },
     {
      "fecha": "2026-08-22",
-     "patrimonio": 53315.08
+     "patrimonio": 50435.16
     },
     {
      "fecha": "2026-08-23",
-     "patrimonio": 53776.13
+     "patrimonio": 50795.02
     },
     {
      "fecha": "2026-08-24",
-     "patrimonio": 53776.13
+     "patrimonio": 50718.92
     },
     {
      "fecha": "2026-08-25",
-     "patrimonio": 53458.4
+     "patrimonio": 50343.65
     },
     {
      "fecha": "2026-08-26",
-     "patrimonio": 53458.4
+     "patrimonio": 50343.65
     },
     {
      "fecha": "2026-08-27",
-     "patrimonio": 53458.4
+     "patrimonio": 50343.65
     },
     {
      "fecha": "2026-08-28",
-     "patrimonio": 53458.4
+     "patrimonio": 50268.22
     },
     {
      "fecha": "2026-08-29",
-     "patrimonio": 53732.92
+     "patrimonio": 50450.6
     },
     {
      "fecha": "2026-08-30",
-     "patrimonio": 53732.92
+     "patrimonio": 50375.01
     },
     {
      "fecha": "2026-08-31",
-     "patrimonio": 54336.33
+     "patrimonio": 50940.72
     },
     {
      "fecha": "2026-09-01",
-     "patrimonio": 54336.33
+     "patrimonio": 50125.13
     },
     {
      "fecha": "2026-09-02",
-     "patrimonio": 54270.42
+     "patrimonio": 50050.03
     },
     {
      "fecha": "2026-09-03",
-     "patrimonio": 54270.42
+     "patrimonio": 52592.22
     },
     {
      "fecha": "2026-09-04",
-     "patrimonio": 54270.42
+     "patrimonio": 51467.9
     },
     {
      "fecha": "2026-09-05",
-     "patrimonio": 54398.54
+     "patrimonio": 51390.79
     },
     {
      "fecha": "2026-09-06",
-     "patrimonio": 54398.54
+     "patrimonio": 51636.02
     },
     {
      "fecha": "2026-09-07",
-     "patrimonio": 53569.08
+     "patrimonio": 51558.65
     },
     {
      "fecha": "2026-09-08",
-     "patrimonio": 53569.08
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-09",
-     "patrimonio": 53475.15
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-10",
-     "patrimonio": 52283.04
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-11",
-     "patrimonio": 52283.04
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-12",
-     "patrimonio": 52283.04
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-13",
-     "patrimonio": 52283.04
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-14",
-     "patrimonio": 52283.04
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-15",
-     "patrimonio": 52283.04
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-16",
-     "patrimonio": 52283.04
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-17",
-     "patrimonio": 52283.04
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-18",
-     "patrimonio": 52283.04
+     "patrimonio": 51052.32
     },
     {
      "fecha": "2026-09-19",
-     "patrimonio": 52283.04
+     "patrimonio": 50975.83
     },
     {
      "fecha": "2026-09-20",
-     "patrimonio": 52240.65
+     "patrimonio": 50934.51
     },
     {
      "fecha": "2026-09-21",
-     "patrimonio": 52240.65
+     "patrimonio": 54342.72
     },
     {
      "fecha": "2026-09-22",
-     "patrimonio": 52240.65
+     "patrimonio": 53996.27
     },
     {
      "fecha": "2026-09-23",
-     "patrimonio": 51150.91
+     "patrimonio": 53915.37
     },
     {
      "fecha": "2026-09-24",
-     "patrimonio": 51150.91
+     "patrimonio": 53830.51
     },
     {
      "fecha": "2026-09-25",
-     "patrimonio": 50975.3
+     "patrimonio": 53830.51
     },
     {
      "fecha": "2026-09-26",
-     "patrimonio": 50975.3
+     "patrimonio": 53830.51
     },
     {
      "fecha": "2026-09-27",
-     "patrimonio": 50975.3
+     "patrimonio": 53749.85
     },
     {
      "fecha": "2026-09-28",
-     "patrimonio": 50384.73
+     "patrimonio": 53127.14
     },
     {
      "fecha": "2026-09-29",
-     "patrimonio": 50384.73
+     "patrimonio": 53231.27
     },
     {
      "fecha": "2026-09-30",
-     "patrimonio": 50366.87
+     "patrimonio": 53132.61
     },
     {
      "fecha": "2026-10-01",
-     "patrimonio": 50366.87
+     "patrimonio": 53132.61
     },
     {
      "fecha": "2026-10-02",
-     "patrimonio": 50366.87
+     "patrimonio": 53053.0
     },
     {
      "fecha": "2026-10-03",
-     "patrimonio": 50508.25
+     "patrimonio": 53122.14
     },
     {
      "fecha": "2026-10-04",
-     "patrimonio": 50508.25
+     "patrimonio": 53042.55
     },
     {
      "fecha": "2026-10-05",
-     "patrimonio": 50080.21
+     "patrimonio": 52514.17
     },
     {
      "fecha": "2026-10-06",
-     "patrimonio": 50080.21
+     "patrimonio": 52435.49
     },
     {
      "fecha": "2026-10-07",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-08",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-09",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-10",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-11",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-12",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-13",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-14",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-15",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-16",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-17",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-18",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-19",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-20",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-21",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-22",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-23",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-24",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-25",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-26",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-27",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-28",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-29",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-30",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-10-31",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-11-01",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-11-02",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-11-03",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-11-04",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-11-05",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-11-06",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-11-07",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     },
     {
      "fecha": "2026-11-08",
-     "patrimonio": 48772.45
+     "patrimonio": 50989.65
     }
    ]
   },
   {
    "clave": "comprar_y_mantener",
    "etiqueta": "Comprar y mantener",
-   "rendimiento_neto_%": 17.3415,
-   "patrimonio_final": 58670.74,
+   "rendimiento_neto_%": 16.99,
+   "patrimonio_final": 58495.0,
    "operaciones": 1,
    "win_rate_%": 100.0,
-   "max_drawdown_%": -13.5955,
+   "max_drawdown_%": -13.7251,
    "latencia_media_ms": 0.0,
    "ciclos": 120,
+   "costos_totales": 108.5036,
    "propuestas": {
     "comprar": 1,
     "mantener": 119,
@@ -1047,486 +1066,486 @@
    "curva": [
     {
      "fecha": "2026-07-12",
-     "patrimonio": 50000.0
+     "patrimonio": 49925.09
     },
     {
      "fecha": "2026-07-13",
-     "patrimonio": 48860.74
+     "patrimonio": 48787.53
     },
     {
      "fecha": "2026-07-14",
-     "patrimonio": 50988.0
+     "patrimonio": 50911.61
     },
     {
      "fecha": "2026-07-15",
-     "patrimonio": 50762.5
+     "patrimonio": 50686.44
     },
     {
      "fecha": "2026-07-16",
-     "patrimonio": 50041.2
+     "patrimonio": 49966.23
     },
     {
      "fecha": "2026-07-17",
-     "patrimonio": 50118.36
+     "patrimonio": 50043.28
     },
     {
      "fecha": "2026-07-18",
-     "patrimonio": 50828.66
+     "patrimonio": 50752.51
     },
     {
      "fecha": "2026-07-19",
-     "patrimonio": 50737.74
+     "patrimonio": 50661.72
     },
     {
      "fecha": "2026-07-20",
-     "patrimonio": 51155.89
+     "patrimonio": 51079.25
     },
     {
      "fecha": "2026-07-21",
-     "patrimonio": 52171.95
+     "patrimonio": 52093.79
     },
     {
      "fecha": "2026-07-22",
-     "patrimonio": 51826.82
+     "patrimonio": 51749.17
     },
     {
      "fecha": "2026-07-23",
-     "patrimonio": 51020.73
+     "patrimonio": 50944.29
     },
     {
      "fecha": "2026-07-24",
-     "patrimonio": 50285.39
+     "patrimonio": 50210.05
     },
     {
      "fecha": "2026-07-25",
-     "patrimonio": 50464.65
+     "patrimonio": 50389.04
     },
     {
      "fecha": "2026-07-26",
-     "patrimonio": 51262.64
+     "patrimonio": 51185.83
     },
     {
      "fecha": "2026-07-27",
-     "patrimonio": 49984.45
+     "patrimonio": 49909.56
     },
     {
      "fecha": "2026-07-28",
-     "patrimonio": 50115.6
+     "patrimonio": 50040.52
     },
     {
      "fecha": "2026-07-29",
-     "patrimonio": 50156.25
+     "patrimonio": 50081.11
     },
     {
      "fecha": "2026-07-30",
-     "patrimonio": 50778.57
+     "patrimonio": 50702.5
     },
     {
      "fecha": "2026-07-31",
-     "patrimonio": 49300.49
+     "patrimonio": 49226.63
     },
     {
      "fecha": "2026-08-01",
-     "patrimonio": 49249.53
+     "patrimonio": 49175.74
     },
     {
      "fecha": "2026-08-02",
-     "patrimonio": 49826.86
+     "patrimonio": 49752.2
     },
     {
      "fecha": "2026-08-03",
-     "patrimonio": 49796.96
+     "patrimonio": 49722.36
     },
     {
      "fecha": "2026-08-04",
-     "patrimonio": 50259.49
+     "patrimonio": 50184.19
     },
     {
      "fecha": "2026-08-05",
-     "patrimonio": 50687.65
+     "patrimonio": 50611.71
     },
     {
      "fecha": "2026-08-06",
-     "patrimonio": 50429.13
+     "patrimonio": 50353.57
     },
     {
      "fecha": "2026-08-07",
-     "patrimonio": 50889.84
+     "patrimonio": 50813.6
     },
     {
      "fecha": "2026-08-08",
-     "patrimonio": 50922.19
+     "patrimonio": 50845.89
     },
     {
      "fecha": "2026-08-09",
-     "patrimonio": 50876.45
+     "patrimonio": 50800.23
     },
     {
      "fecha": "2026-08-10",
-     "patrimonio": 50160.05
+     "patrimonio": 50084.9
     },
     {
      "fecha": "2026-08-11",
-     "patrimonio": 49869.91
+     "patrimonio": 49795.19
     },
     {
      "fecha": "2026-08-12",
-     "patrimonio": 49768.36
+     "patrimonio": 49693.79
     },
     {
      "fecha": "2026-08-13",
-     "patrimonio": 49758.0
+     "patrimonio": 49683.45
     },
     {
      "fecha": "2026-08-14",
-     "patrimonio": 49414.35
+     "patrimonio": 49340.31
     },
     {
      "fecha": "2026-08-15",
-     "patrimonio": 49458.59
+     "patrimonio": 49384.48
     },
     {
      "fecha": "2026-08-16",
-     "patrimonio": 49315.65
+     "patrimonio": 49241.77
     },
     {
      "fecha": "2026-08-17",
-     "patrimonio": 50583.86
+     "patrimonio": 50508.08
     },
     {
      "fecha": "2026-08-18",
-     "patrimonio": 50742.13
+     "patrimonio": 50666.11
     },
     {
      "fecha": "2026-08-19",
-     "patrimonio": 54348.0
+     "patrimonio": 54266.58
     },
     {
      "fecha": "2026-08-20",
-     "patrimonio": 57231.83
+     "patrimonio": 57146.08
     },
     {
      "fecha": "2026-08-21",
-     "patrimonio": 61399.07
+     "patrimonio": 61307.09
     },
     {
      "fecha": "2026-08-22",
-     "patrimonio": 60418.16
+     "patrimonio": 60327.65
     },
     {
      "fecha": "2026-08-23",
-     "patrimonio": 60940.64
+     "patrimonio": 60849.34
     },
     {
      "fecha": "2026-08-24",
-     "patrimonio": 61919.1
+     "patrimonio": 61826.34
     },
     {
      "fecha": "2026-08-25",
-     "patrimonio": 61553.26
+     "patrimonio": 61461.05
     },
     {
      "fecha": "2026-08-26",
-     "patrimonio": 61942.15
+     "patrimonio": 61849.35
     },
     {
      "fecha": "2026-08-27",
-     "patrimonio": 62907.19
+     "patrimonio": 62812.95
     },
     {
      "fecha": "2026-08-28",
-     "patrimonio": 61015.1
+     "patrimonio": 60923.69
     },
     {
      "fecha": "2026-08-29",
-     "patrimonio": 61328.43
+     "patrimonio": 61236.55
     },
     {
      "fecha": "2026-08-30",
-     "patrimonio": 60910.18
+     "patrimonio": 60818.92
     },
     {
      "fecha": "2026-08-31",
-     "patrimonio": 61594.18
+     "patrimonio": 61501.91
     },
     {
      "fecha": "2026-09-01",
-     "patrimonio": 60699.05
+     "patrimonio": 60608.12
     },
     {
      "fecha": "2026-09-02",
-     "patrimonio": 60625.42
+     "patrimonio": 60534.59
     },
     {
      "fecha": "2026-09-03",
-     "patrimonio": 63704.76
+     "patrimonio": 63609.33
     },
     {
      "fecha": "2026-09-04",
-     "patrimonio": 62436.51
+     "patrimonio": 62342.97
     },
     {
      "fecha": "2026-09-05",
-     "patrimonio": 62583.91
+     "patrimonio": 62490.15
     },
     {
      "fecha": "2026-09-06",
-     "patrimonio": 62976.98
+     "patrimonio": 62882.63
     },
     {
      "fecha": "2026-09-07",
-     "patrimonio": 62016.72
+     "patrimonio": 61923.81
     },
     {
      "fecha": "2026-09-08",
-     "patrimonio": 61499.91
+     "patrimonio": 61407.78
     },
     {
      "fecha": "2026-09-09",
-     "patrimonio": 61392.07
+     "patrimonio": 61300.1
     },
     {
      "fecha": "2026-09-10",
-     "patrimonio": 60023.47
+     "patrimonio": 59933.54
     },
     {
      "fecha": "2026-09-11",
-     "patrimonio": 60540.96
+     "patrimonio": 60450.26
     },
     {
      "fecha": "2026-09-12",
-     "patrimonio": 60588.43
+     "patrimonio": 60497.66
     },
     {
      "fecha": "2026-09-13",
-     "patrimonio": 60238.14
+     "patrimonio": 60147.9
     },
     {
      "fecha": "2026-09-14",
-     "patrimonio": 61311.03
+     "patrimonio": 61219.18
     },
     {
      "fecha": "2026-09-15",
-     "patrimonio": 59301.76
+     "patrimonio": 59212.92
     },
     {
      "fecha": "2026-09-16",
-     "patrimonio": 59734.44
+     "patrimonio": 59644.95
     },
     {
      "fecha": "2026-09-17",
-     "patrimonio": 59913.48
+     "patrimonio": 59823.72
     },
     {
      "fecha": "2026-09-18",
-     "patrimonio": 63402.45
+     "patrimonio": 63307.47
     },
     {
      "fecha": "2026-09-19",
-     "patrimonio": 63695.44
+     "patrimonio": 63600.01
     },
     {
      "fecha": "2026-09-20",
-     "patrimonio": 63643.8
+     "patrimonio": 63548.45
     },
     {
      "fecha": "2026-09-21",
-     "patrimonio": 67902.44
+     "patrimonio": 67800.71
     },
     {
      "fecha": "2026-09-22",
-     "patrimonio": 67570.87
+     "patrimonio": 67469.64
     },
     {
      "fecha": "2026-09-23",
-     "patrimonio": 66161.34
+     "patrimonio": 66062.23
     },
     {
      "fecha": "2026-09-24",
-     "patrimonio": 66156.4
+     "patrimonio": 66057.3
     },
     {
      "fecha": "2026-09-25",
-     "patrimonio": 65929.27
+     "patrimonio": 65830.5
     },
     {
      "fecha": "2026-09-26",
-     "patrimonio": 66198.17
+     "patrimonio": 66099.0
     },
     {
      "fecha": "2026-09-27",
-     "patrimonio": 66219.34
+     "patrimonio": 66120.14
     },
     {
      "fecha": "2026-09-28",
-     "patrimonio": 65452.17
+     "patrimonio": 65354.12
     },
     {
      "fecha": "2026-09-29",
-     "patrimonio": 65580.46
+     "patrimonio": 65482.21
     },
     {
      "fecha": "2026-09-30",
-     "patrimonio": 65557.21
+     "patrimonio": 65459.0
     },
     {
      "fecha": "2026-10-01",
-     "patrimonio": 66526.61
+     "patrimonio": 66426.95
     },
     {
      "fecha": "2026-10-02",
-     "patrimonio": 66252.05
+     "patrimonio": 66152.8
     },
     {
      "fecha": "2026-10-03",
-     "patrimonio": 66438.02
+     "patrimonio": 66338.49
     },
     {
      "fecha": "2026-10-04",
-     "patrimonio": 67820.88
+     "patrimonio": 67719.28
     },
     {
      "fecha": "2026-10-05",
-     "patrimonio": 67246.13
+     "patrimonio": 67145.39
     },
     {
      "fecha": "2026-10-06",
-     "patrimonio": 67071.09
+     "patrimonio": 66970.61
     },
     {
      "fecha": "2026-10-07",
-     "patrimonio": 65319.64
+     "patrimonio": 65221.78
     },
     {
      "fecha": "2026-10-08",
-     "patrimonio": 64090.23
+     "patrimonio": 63994.21
     },
     {
      "fecha": "2026-10-09",
-     "patrimonio": 64771.64
+     "patrimonio": 64674.61
     },
     {
      "fecha": "2026-10-10",
-     "patrimonio": 65064.72
+     "patrimonio": 64967.24
     },
     {
      "fecha": "2026-10-11",
-     "patrimonio": 65673.94
+     "patrimonio": 65575.55
     },
     {
      "fecha": "2026-10-12",
-     "patrimonio": 64167.1
+     "patrimonio": 64070.98
     },
     {
      "fecha": "2026-10-13",
-     "patrimonio": 65191.33
+     "patrimonio": 65093.67
     },
     {
      "fecha": "2026-10-14",
-     "patrimonio": 64033.99
+     "patrimonio": 63938.07
     },
     {
      "fecha": "2026-10-15",
-     "patrimonio": 64464.67
+     "patrimonio": 64368.1
     },
     {
      "fecha": "2026-10-16",
-     "patrimonio": 63969.49
+     "patrimonio": 63873.65
     },
     {
      "fecha": "2026-10-17",
-     "patrimonio": 63884.97
+     "patrimonio": 63789.27
     },
     {
      "fecha": "2026-10-18",
-     "patrimonio": 64360.44
+     "patrimonio": 64264.02
     },
     {
      "fecha": "2026-10-19",
-     "patrimonio": 64234.54
+     "patrimonio": 64138.31
     },
     {
      "fecha": "2026-10-20",
-     "patrimonio": 65089.06
+     "patrimonio": 64991.55
     },
     {
      "fecha": "2026-10-21",
-     "patrimonio": 65925.69
+     "patrimonio": 65826.93
     },
     {
      "fecha": "2026-10-22",
-     "patrimonio": 63825.48
+     "patrimonio": 63729.86
     },
     {
      "fecha": "2026-10-23",
-     "patrimonio": 63647.87
+     "patrimonio": 63552.52
     },
     {
      "fecha": "2026-10-24",
-     "patrimonio": 63402.55
+     "patrimonio": 63307.56
     },
     {
      "fecha": "2026-10-25",
-     "patrimonio": 62839.47
+     "patrimonio": 62745.33
     },
     {
      "fecha": "2026-10-26",
-     "patrimonio": 62822.23
+     "patrimonio": 62728.11
     },
     {
      "fecha": "2026-10-27",
-     "patrimonio": 63419.16
+     "patrimonio": 63324.15
     },
     {
      "fecha": "2026-10-28",
-     "patrimonio": 63765.28
+     "patrimonio": 63669.76
     },
     {
      "fecha": "2026-10-29",
-     "patrimonio": 61141.25
+     "patrimonio": 61049.65
     },
     {
      "fecha": "2026-10-30",
-     "patrimonio": 60600.98
+     "patrimonio": 60510.19
     },
     {
      "fecha": "2026-10-31",
-     "patrimonio": 60769.47
+     "patrimonio": 60678.43
     },
     {
      "fecha": "2026-11-01",
-     "patrimonio": 61421.67
+     "patrimonio": 61329.65
     },
     {
      "fecha": "2026-11-02",
-     "patrimonio": 60221.09
+     "patrimonio": 60130.87
     },
     {
      "fecha": "2026-11-03",
-     "patrimonio": 60721.56
+     "patrimonio": 60630.6
     },
     {
      "fecha": "2026-11-04",
-     "patrimonio": 63104.53
+     "patrimonio": 63009.99
     },
     {
      "fecha": "2026-11-05",
-     "patrimonio": 59646.67
+     "patrimonio": 59557.31
     },
     {
      "fecha": "2026-11-06",
-     "patrimonio": 59452.99
+     "patrimonio": 59363.92
     },
     {
      "fecha": "2026-11-07",
-     "patrimonio": 59472.51
+     "patrimonio": 59383.41
     },
     {
      "fecha": "2026-11-08",
-     "patrimonio": 58670.74
+     "patrimonio": 58495.0
     }
    ]
   }
  ],
- "lectura": "En la ventana de 120 días la estrategia con mayor rendimiento neto fue «Comprar y mantener» (+17.34 %); las tres quedaron así: Comprar y mantener: +17.34 %; Sin LLM (regla + riesgo): +8.95 %; Con LLM (Ollama llama3.2:3b + riesgo): -2.46 %. Sin LLM el agente hizo 17 operaciones cerradas (win rate 47.1 %) con una caída máxima de -6.69 %, frente a -13.60 % de comprar y mantener; el riesgo cambió la propuesta en 11 ciclos (filtro_sma20: 11) y cada ciclo tardó en promedio 0.3 ms. Con LLM (Con LLM (Ollama llama3.2:3b + riesgo)) hubo 25 operaciones, caída máxima de -10.34 %, 18 propuestas bloqueadas por el riesgo (filtro_sma20: 18), 0 ciclos cayeron al respaldo de la regla y la propuesta del LLM coincidió con la regla en 75.8 % de los ciclos; la latencia media subió a 6011 ms por ciclo (contra 0.3 ms sin LLM). Lectura: el modelo v2 no supera al pronóstico cero en TE (RMSE 0.02244 contra 0.02238), así que la regla solo redistribuye el riesgo (está en efectivo parte del tiempo y recorta la caída máxima) y no tiene por qué ganarle a comprar y mantener; una ventana de 120 días es una sola trayectoria y no es evidencia estadística de que una estrategia sea mejor que otra."
+ "lectura": "En la ventana de 120 días la estrategia con mayor rendimiento neto fue «Comprar y mantener» (+16.99 %); las tres quedaron así: Comprar y mantener: +16.99 %; Sin LLM (regla + riesgo): +3.53 %; Con LLM (Ollama llama3.2:3b + riesgo): +1.98 %. Todas las cifras son netas: comisión de 0.1 % y deslizamiento de 0.05 % por operación, ya descontados; el agente entra con stop loss de 5 % y take profit de 10 % fijados al comprar (se evalúan al cierre diario, como el backtest), con hasta 100 % del efectivo por compra. Sin LLM el agente hizo 17 operaciones cerradas (win rate 47.1 %), pagó 1,797.98 USDT de comisiones y salió 0 veces por stop loss y 0 por take profit, con una caída máxima de -8.49 %, frente a -13.73 % de comprar y mantener (que pagó 108.50 USDT de comisiones); el riesgo cambió la propuesta en 11 ciclos (filtro_sma20: 11) y cada ciclo tardó en promedio 0.3 ms. Con LLM (Ollama llama3.2:3b + riesgo): hubo 20 operaciones (2,019.76 USDT de comisiones; 0 salidas por stop loss y 1 por take profit), caída máxima de -8.84 %, 17 propuestas bloqueadas por el riesgo (filtro_sma20: 17, take_profit: 1), 1 ciclos cayeron al respaldo de la regla y la propuesta del LLM coincidió con la regla en 64.2 % de los ciclos; la latencia media subió a 2226 ms por ciclo (contra 0.3 ms sin LLM). Lectura: el modelo v2 no supera al pronóstico cero en TE (RMSE 0.02244 contra 0.02238), así que la regla solo redistribuye el riesgo (está en efectivo parte del tiempo y recorta la caída máxima) y no tiene por qué ganarle a comprar y mantener; una ventana de 120 días es una sola trayectoria y no es evidencia estadística de que una estrategia sea mejor que otra."
 }

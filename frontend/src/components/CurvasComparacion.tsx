@@ -51,7 +51,7 @@ export default function CurvasComparacion({ estrategias, capitalInicial }: { est
         <title>capital inicial: {num0(capitalInicial)} USDT</title>
       </line>
       {estrategias.map((e) => (
-        <path key={e.clave} d={trazo(e)} className={`curva ${e.clave}`} fill="none">
+        <path key={e.clave} d={trazo(e)} className={`curva ${e.clave}`} fill="none" pathLength={1}>
           <title>
             {e.etiqueta}: termina en {num0(e.patrimonio_final)} USDT
           </title>

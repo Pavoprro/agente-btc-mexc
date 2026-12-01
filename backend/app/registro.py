@@ -10,7 +10,7 @@ ESQUEMA = """
 CREATE TABLE IF NOT EXISTS estado (
   id INTEGER PRIMARY KEY CHECK (id = 1), modo TEXT NOT NULL, capital_inicial REAL NOT NULL, efectivo REAL NOT NULL, unidades REAL NOT NULL,
   costos_acum REAL NOT NULL, compra_base REAL NOT NULL, operaciones_cerradas INTEGER NOT NULL, operaciones_ganadoras INTEGER NOT NULL,
-  ultima_vela TEXT, actualizado_utc TEXT NOT NULL);
+  ultima_vela TEXT, actualizado_utc TEXT NOT NULL, precio_entrada REAL NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS ciclos (
   fecha_vela TEXT PRIMARY KEY, cierre REAL NOT NULL, vela_cerrada_utc TEXT NOT NULL, estimado REAL NOT NULL, variables TEXT NOT NULL,
   propuesta TEXT NOT NULL, fuente TEXT NOT NULL, justificacion TEXT NOT NULL, accion TEXT NOT NULL, motivo TEXT NOT NULL, bloqueos TEXT NOT NULL,
@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS ciclos (
   latencia_ms REAL NOT NULL, modelo TEXT NOT NULL, llm TEXT, creado_utc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ordenes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, fecha_vela TEXT NOT NULL, lado TEXT NOT NULL, precio REAL NOT NULL, cantidad REAL NOT NULL,
-  monto REAL NOT NULL, costo REAL NOT NULL, ganancia_operacion REAL, origen TEXT NOT NULL, creado_utc TEXT NOT NULL);
+  monto REAL NOT NULL, costo REAL NOT NULL, ganancia_operacion REAL, origen TEXT NOT NULL, creado_utc TEXT NOT NULL,
+  precio_mercado REAL, stop_loss_precio REAL, take_profit_precio REAL);
 CREATE TABLE IF NOT EXISTS errores (
   id INTEGER PRIMARY KEY AUTOINCREMENT, creado_utc TEXT NOT NULL, fecha_vela TEXT, tipo TEXT NOT NULL, detalle TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS eventos (
@@ -41,15 +42,21 @@ class Registro:
         self.con.executescript(ESQUEMA)
         self._migrar()
         if self.con.execute("SELECT 1 FROM estado WHERE id = 1").fetchone() is None:
-            self.con.execute("INSERT INTO estado VALUES (1, 'detenido', ?, ?, 0, 0, 0, 0, 0, NULL, ?)", (capital_inicial, capital_inicial, ahora_utc()))
+            self.con.execute("INSERT INTO estado (id, modo, capital_inicial, efectivo, unidades, costos_acum, compra_base, operaciones_cerradas, operaciones_ganadoras, "
+                             "ultima_vela, actualizado_utc, precio_entrada) VALUES (1, 'detenido', ?, ?, 0, 0, 0, 0, 0, NULL, ?, 0)", (capital_inicial, capital_inicial, ahora_utc()))
             self.con.commit()
 
     def _migrar(self):
-        """Columnas que llegaron en el escalón 3 (latencia y texto del LLM): se agregan a bases viejas sin perder nada."""
-        columnas = {f["name"] for f in self.con.execute("PRAGMA table_info(ciclos)").fetchall()}
-        for nombre, tipo in (("llm_ms", "REAL"), ("respuesta_llm", "TEXT")):
-            if nombre not in columnas:
-                self.con.execute(f"ALTER TABLE ciclos ADD COLUMN {nombre} {tipo}")
+        """Columnas que llegaron después (escalón 3: latencia y texto del LLM; 1-dic: precio de entrada, precio de mercado y niveles
+        de stop loss / take profit): se agregan a bases viejas sin perder nada."""
+        nuevas = {"ciclos": (("llm_ms", "REAL"), ("respuesta_llm", "TEXT")),
+                  "ordenes": (("precio_mercado", "REAL"), ("stop_loss_precio", "REAL"), ("take_profit_precio", "REAL")),
+                  "estado": (("precio_entrada", "REAL NOT NULL DEFAULT 0"),)}
+        for tabla, columnas_nuevas in nuevas.items():
+            columnas = {f["name"] for f in self.con.execute(f"PRAGMA table_info({tabla})").fetchall()}
+            for nombre, tipo in columnas_nuevas:
+                if nombre not in columnas:
+                    self.con.execute(f"ALTER TABLE {tabla} ADD COLUMN {nombre} {tipo}")
         self.con.commit()
 
     # ---- estado del agente y de la cuenta ----
@@ -58,12 +65,12 @@ class Registro:
 
     def cuenta(self) -> Cuenta:
         e = self.estado()
-        return Cuenta(e["efectivo"], e["unidades"], e["costos_acum"], e["compra_base"], e["operaciones_cerradas"], e["operaciones_ganadoras"])
+        return Cuenta(e["efectivo"], e["unidades"], e["costos_acum"], e["compra_base"], e["operaciones_cerradas"], e["operaciones_ganadoras"], e["precio_entrada"] or 0.0)
 
     def guardar_cuenta(self, c: Cuenta, ultima_vela: str | None = None):
-        self.con.execute("UPDATE estado SET efectivo=?, unidades=?, costos_acum=?, compra_base=?, operaciones_cerradas=?, operaciones_ganadoras=?, "
+        self.con.execute("UPDATE estado SET efectivo=?, unidades=?, costos_acum=?, compra_base=?, operaciones_cerradas=?, operaciones_ganadoras=?, precio_entrada=?, "
                          "ultima_vela=COALESCE(?, ultima_vela), actualizado_utc=? WHERE id = 1",
-                         (c.efectivo, c.unidades, c.costos_acum, c.compra_base, c.operaciones_cerradas, c.operaciones_ganadoras, ultima_vela, ahora_utc()))
+                         (c.efectivo, c.unidades, c.costos_acum, c.compra_base, c.operaciones_cerradas, c.operaciones_ganadoras, c.precio_entrada, ultima_vela, ahora_utc()))
         self.con.commit()
 
     def modo(self) -> str:
@@ -100,20 +107,24 @@ class Registro:
                     {**c, "variables": json.dumps(c["variables"]), "bloqueos": json.dumps(c["bloqueos"]), "creado_utc": ahora_utc(),
                      "llm_ms": c.get("llm_ms"), "respuesta_llm": c.get("respuesta_llm")})
                 if orden:
-                    self.con.execute("INSERT INTO ordenes (fecha_vela, lado, precio, cantidad, monto, costo, ganancia_operacion, origen, creado_utc) VALUES (?,?,?,?,?,?,?,?,?)",
-                                     (c["fecha_vela"], orden["lado"], orden["precio"], orden["cantidad"], orden["monto"], orden["costo"], orden.get("ganancia_operacion"), "ciclo", ahora_utc()))
-                self.con.execute("UPDATE estado SET efectivo=?, unidades=?, costos_acum=?, compra_base=?, operaciones_cerradas=?, operaciones_ganadoras=?, ultima_vela=?, actualizado_utc=? WHERE id = 1",
-                                 (cuenta.efectivo, cuenta.unidades, cuenta.costos_acum, cuenta.compra_base, cuenta.operaciones_cerradas, cuenta.operaciones_ganadoras, c["fecha_vela"], ahora_utc()))
+                    self._insertar_orden(c["fecha_vela"], orden, "ciclo")
+                self.con.execute("UPDATE estado SET efectivo=?, unidades=?, costos_acum=?, compra_base=?, operaciones_cerradas=?, operaciones_ganadoras=?, precio_entrada=?, ultima_vela=?, actualizado_utc=? WHERE id = 1",
+                                 (cuenta.efectivo, cuenta.unidades, cuenta.costos_acum, cuenta.compra_base, cuenta.operaciones_cerradas, cuenta.operaciones_ganadoras, cuenta.precio_entrada, c["fecha_vela"], ahora_utc()))
             return True
         except sqlite3.IntegrityError:
             return False
 
+    def _insertar_orden(self, fecha_vela: str, orden: dict, origen: str):
+        self.con.execute("INSERT INTO ordenes (fecha_vela, lado, precio, cantidad, monto, costo, ganancia_operacion, origen, creado_utc, "
+                         "precio_mercado, stop_loss_precio, take_profit_precio) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                         (fecha_vela, orden["lado"], orden["precio"], orden["cantidad"], orden["monto"], orden["costo"], orden.get("ganancia_operacion"), origen, ahora_utc(),
+                          orden.get("precio_mercado"), orden.get("stop_loss_precio"), orden.get("take_profit_precio")))
+
     def guardar_orden(self, fecha_vela: str, orden: dict, origen: str, cuenta: Cuenta):
         with self.con:
-            self.con.execute("INSERT INTO ordenes (fecha_vela, lado, precio, cantidad, monto, costo, ganancia_operacion, origen, creado_utc) VALUES (?,?,?,?,?,?,?,?,?)",
-                             (fecha_vela, orden["lado"], orden["precio"], orden["cantidad"], orden["monto"], orden["costo"], orden.get("ganancia_operacion"), origen, ahora_utc()))
-            self.con.execute("UPDATE estado SET efectivo=?, unidades=?, costos_acum=?, compra_base=?, operaciones_cerradas=?, operaciones_ganadoras=?, actualizado_utc=? WHERE id = 1",
-                             (cuenta.efectivo, cuenta.unidades, cuenta.costos_acum, cuenta.compra_base, cuenta.operaciones_cerradas, cuenta.operaciones_ganadoras, ahora_utc()))
+            self._insertar_orden(fecha_vela, orden, origen)
+            self.con.execute("UPDATE estado SET efectivo=?, unidades=?, costos_acum=?, compra_base=?, operaciones_cerradas=?, operaciones_ganadoras=?, precio_entrada=?, actualizado_utc=? WHERE id = 1",
+                             (cuenta.efectivo, cuenta.unidades, cuenta.costos_acum, cuenta.compra_base, cuenta.operaciones_cerradas, cuenta.operaciones_ganadoras, cuenta.precio_entrada, ahora_utc()))
 
     @staticmethod
     def _ciclo(fila) -> dict:

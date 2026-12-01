@@ -312,7 +312,7 @@ def escenario_5(cfg: Config, modelo: Modelo, precios, hasta: int) -> Escenario:
 
 
 def escenario_6(cfg: Config, modelo: Modelo, precios, hasta: int) -> Escenario:
-    """Saldo insuficiente, dos capas: (a) riesgo.evaluar() regla 6 bloquea la compra (bloqueo 'saldo_insuficiente');
+    """Saldo insuficiente, dos capas: (a) riesgo.evaluar() regla 7 bloquea la compra (bloqueo 'saldo_insuficiente');
     (b) si el efectivo pasa el filtro del riesgo pero no alcanza para una cantidad con 6 decimales ≥ 1 USDT, el Paper rechaza (error tipo 'paper')."""
     es = Escenario(6)
     cfg6 = cfg.model_copy(update={"filtro_sma20": False})           # sin el filtro SMA20, para aislar el saldo
@@ -350,7 +350,7 @@ def escenario_6(cfg: Config, modelo: Modelo, precios, hasta: int) -> Escenario:
         r2 = ag2.ciclo()
         c2 = r2["ciclo"]
         err = ultimo_error(ag2.reg)
-        es.provocado.append(f"(b) cuenta con {efectivo_b:.2f} USDT: pasa la regla 6 del riesgo, pero floor({efectivo_b:.2f}/{precio:,.2f}, 6 decimales) × precio < {cfg.nominal_minimo} USDT.")
+        es.provocado.append(f"(b) cuenta con {efectivo_b:.2f} USDT: pasa la regla 7 del riesgo, pero floor({efectivo_b:.2f}/{precio:,.2f}, 6 decimales) × precio < {cfg.nominal_minimo} USDT.")
         es.respuesta.append(f"(b) Paper rechazó la orden: acción \"{c2['accion']}\"; motivo \"{c2['motivo'][:150]}\".")
         es.registro.append(resumen_error(err) + f"; ciclos: accion \"{c2['accion']}\", bloqueos {c2['bloqueos']}, sin orden.")
         es.comprobar("(b) ErrorPaper 'saldo insuficiente' → acción mantener con bloqueo 'paper'", c2["accion"] == "mantener" and "paper" in c2["bloqueos"] and r2["orden"] is None and "saldo insuficiente" in c2["motivo"])

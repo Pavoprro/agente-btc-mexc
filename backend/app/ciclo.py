@@ -4,9 +4,9 @@ Si el LLM falla (Ollama detenido, tiempo agotado, JSON inválido, otra vela), la
 "regla (respaldo)" y el fallo queda en la tabla errores con su tipo ("llm" o "propuesta_invalida").
 Un ciclo por vela: si la vela ya se procesó (también tras un reinicio) no se vuelve a ejecutar nada.
 
-Precio de ejecución: el cierre de la última vela cerrada. En MEXC la vela diaria siguiente abre exactamente en ese
-precio (BTC cotiza 24/7; comprobado en el Avance 4 en el 100 % de los días de VA), así que es la "apertura de t+1" del §9.
-Valoración del patrimonio: ese mismo cierre."""
+Precio de ejecución: el cierre de la última vela cerrada (más el deslizamiento en contra del Paper). En MEXC la vela diaria siguiente
+abre exactamente en ese precio (BTC cotiza 24/7; comprobado en el Avance 4 en el 100 % de los días de VA), así que es la "apertura de t+1" del §9.
+Valoración del patrimonio: ese mismo cierre. Stop loss y take profit se revisan contra ese cierre (sin intrabarra), como en el backtest."""
 import threading
 from datetime import datetime, timezone
 import time
@@ -40,7 +40,8 @@ class Agente:
                  proponer: Callable[[dict], Propuesta] | None = None, reloj: Callable[[], float] | None = None):
         self.cfg, self.modelo, self.reg, self.obtener_velas = cfg, modelo, registro, obtener_velas
         self.proponer, self.reloj = proponer, (reloj or time.time)
-        self.paper = Paper(cfg.capital_inicial, cfg.costo, cfg.precision_cantidad, 2, cfg.nominal_minimo, cuenta=registro.cuenta())
+        self.paper = Paper(cfg.capital_inicial, cfg.costo, cfg.precision_cantidad, 2, cfg.nominal_minimo, cuenta=registro.cuenta(),
+                           deslizamiento=cfg.deslizamiento, stop_loss=cfg.stop_loss, take_profit=cfg.take_profit)
         self.cerrojo = threading.Lock()
         self.ultimo_precio: float | None = (registro.ultimo_ciclo() or {}).get("cierre")
         registro.evento("arranque", f"backend arriba; cuenta restaurada de SQLite (modo {registro.modo()}, {registro.conteos()['ciclos']} ciclos previos)")
@@ -104,14 +105,15 @@ class Agente:
                             "latencia_ms": latencia if isinstance(latencia, (int, float)) else None, "modelo_llm": getattr(quien, "modelo_llm", None)})
 
     def contexto(self, velas: list[Vela]) -> dict:
-        """Lo que ve quien propone (regla o LLM): vela, estimado, umbral, señal de la regla, indicadores y cuenta. Sin límites ni claves."""
+        """Lo que ve quien propone (regla o LLM): vela, estimado, umbral, señal de la regla, indicadores, cuenta y niveles de salida
+        de la posición abierta (entrada, stop loss, take profit: los aplica el riesgo, no quien propone). Sin límites ni claves."""
         ultima = velas[-1]
         vars_ = variables([v.close for v in velas])
         estimado = self.modelo.estimar(vars_)
         return {"activo": self.cfg.simbolo, "fecha_vela": ultima.fecha, "cierre": ultima.close, "estimado": estimado, "umbral": self.cfg.umbral,
                 "senal_regla": "comprar" if estimado > self.cfg.umbral else "efectivo", "dist_sma20": vars_.get("dist_sma20"), "vol20": vars_.get("vol20"),
                 "variables": vars_, "invertido": self.paper.invertido, "efectivo": self.paper.cuenta.efectivo, "unidades": self.paper.cuenta.unidades,
-                "patrimonio": self.paper.patrimonio(ultima.close)}
+                "patrimonio": self.paper.patrimonio(ultima.close), "niveles": self.paper.niveles()}
 
     # ---- el ciclo ----
     def ciclo(self, forzar: bool = False, velas: list[Vela] | None = None) -> dict:
@@ -135,8 +137,10 @@ class Agente:
             propuesta = self._propuesta(contexto, self.regla(estimado, ultima.fecha, self.paper.invertido))
             anterior = self.reg.ultimo_ciclo()
             s = Situacion(propuesta.accion, self.paper.invertido, self.paper.cuenta.efectivo, self.paper.patrimonio(precio),
-                          anterior["patrimonio"] if anterior else None, (self.reloj() * 1000 - ultima.cierre_ms) / 3_600_000, vars_.get("dist_sma20"))
-            v: Veredicto = evaluar(s, self.cfg.max_antiguedad_h, self.cfg.perdida_diaria_max, self.cfg.exposicion_max, self.cfg.filtro_sma20, self.cfg.nominal_minimo)
+                          anterior["patrimonio"] if anterior else None, (self.reloj() * 1000 - ultima.cierre_ms) / 3_600_000, vars_.get("dist_sma20"),
+                          precio, self.paper.cuenta.precio_entrada or None)
+            v: Veredicto = evaluar(s, self.cfg.max_antiguedad_h, self.cfg.perdida_diaria_max, self.cfg.exposicion_max, self.cfg.filtro_sma20, self.cfg.nominal_minimo,
+                                   self.cfg.stop_loss, self.cfg.take_profit)
             orden = None
             if v.accion in ("comprar", "vender"):
                 try:
@@ -161,10 +165,11 @@ class Agente:
         precio = self.ultimo_precio or self.cfg.capital_inicial and None
         cuenta = self.paper.resumen(precio) if precio else {**self.paper.cuenta.__dict__, "patrimonio": self.paper.cuenta.efectivo, "exposicion": 0.0,
                                                                "precio_valoracion": None, "rendimiento_neto_%": 100 * (self.paper.cuenta.efectivo / self.cfg.capital_inicial - 1),
-                                                               "capital_inicial": self.cfg.capital_inicial, "win_rate_%": None}
+                                                               "capital_inicial": self.cfg.capital_inicial, "win_rate_%": None, **self.paper.niveles()}
         return {"modo": self.reg.modo(), "cuenta": cuenta, "ultimo_ciclo": self.reg.ultimo_ciclo(), "conteos": self.reg.conteos(),
                 "limites": {"exposicion_max": self.cfg.exposicion_max, "perdida_diaria_max": self.cfg.perdida_diaria_max, "max_antiguedad_h": self.cfg.max_antiguedad_h,
-                            "filtro_sma20": self.cfg.filtro_sma20, "umbral": self.cfg.umbral, "costo": self.cfg.costo, "nominal_minimo": self.cfg.nominal_minimo},
+                            "filtro_sma20": self.cfg.filtro_sma20, "umbral": self.cfg.umbral, "costo": self.cfg.costo, "nominal_minimo": self.cfg.nominal_minimo,
+                            "deslizamiento": self.cfg.deslizamiento, "stop_loss": self.cfg.stop_loss, "take_profit": self.cfg.take_profit},
                 "revision_s": self.cfg.revision_s}
 
 

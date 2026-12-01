@@ -42,7 +42,7 @@ def test_replay_con_propuesta_externa(cfg, modelo, precios):
     m = r["metricas"]
     assert m["propuestas"] == {"comprar": 30, "mantener": 0, "vender": 0} and m["respaldos"] == 0
     assert m["rechazadas"] == sum(c["propuesta"] != c["accion"] for c in r["ciclos"]) > 0        # ya invertido / filtro SMA20 bloquean compras
-    assert set(m["rechazos_por_motivo"]) <= {"ya_invertido", "filtro_sma20", "perdida_diaria", "saldo_insuficiente", "paper"}
+    assert set(m["rechazos_por_motivo"]) <= {"ya_invertido", "filtro_sma20", "perdida_diaria", "saldo_insuficiente", "paper", "stop_loss", "take_profit"}   # SL/TP desde el 1-dic
     assert sum(m["rechazos_por_motivo"].values()) >= m["rechazadas"] and 0 <= m["coincide_con_regla_%"] < 100
     assert all(c["fuente"] == "llm" for c in r["ciclos"])
 
@@ -76,13 +76,16 @@ def test_max_drawdown():
 def test_comparar_py_escribe_json_y_csv_sin_llm(tmp_path):
     salida = os.path.join(str(tmp_path), "comparacion.json")
     env = {**os.environ, "PYTHONUTF8": "1", "API_KEY": "clave-de-prueba-0123456789"}
-    p = subprocess.run([sys.executable, "-X", "utf8", "comparar.py", "--dias", "30", "--sin-llm", "--salida", salida],
+    # --costo 0 --deslizamiento 0: la prueba se escribió antes del 1-dic (costo 0 %) y comprueba d["costo"] == 0; las fricciones por defecto
+    # (0.10 % + 0.05 %) y el bloque "parametros" se prueban en test_sl_tp.py
+    p = subprocess.run([sys.executable, "-X", "utf8", "comparar.py", "--dias", "30", "--sin-llm", "--salida", salida, "--costo", "0", "--deslizamiento", "0"],
                        cwd=BACKEND, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert p.returncode == 0, p.stdout + p.stderr
     with open(salida, encoding="utf-8") as f:
         d = json.load(f)
     assert {"generado_utc", "ventana", "capital_inicial", "costo", "llm", "estrategias", "lectura", "con_llm_omitida"} <= set(d)
     assert d["llm"] is None and d["capital_inicial"] == 50_000.0 and d["costo"] == 0.0 and d["ventana"]["dias"] == 30
+    assert d["parametros"]["costo"] == 0.0 and d["parametros"]["deslizamiento"] == 0.0 and d["parametros"]["stop_loss"] == 0.05 and d["parametros"]["take_profit"] == 0.10
     assert [e["clave"] for e in d["estrategias"]] == ["sin_llm", "comprar_y_mantener"]
     for e in d["estrategias"]:
         assert {"etiqueta", "rendimiento_neto_%", "patrimonio_final", "operaciones", "win_rate_%", "max_drawdown_%", "latencia_media_ms", "ciclos",

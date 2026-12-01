@@ -63,6 +63,10 @@ export interface Salud {
     filtro_sma20: boolean
     umbral: number
     ordenes_reales: string
+    /** Fracciones (0.0005, 0.05, 0.10); el backend viejo no las manda. */
+    deslizamiento?: number
+    stop_loss?: number
+    take_profit?: number
   }
   hora_utc: string
 }
@@ -102,6 +106,10 @@ export interface Cuenta {
   'rendimiento_neto_%': number
   capital_inicial: number
   'win_rate_%': number | null
+  /** Plan de la posición abierta, fijado al comprar; null sin posición (ausentes en el backend viejo). */
+  precio_entrada?: number | null
+  stop_loss_precio?: number | null
+  take_profit_precio?: number | null
 }
 
 export interface Ciclo {
@@ -142,6 +150,11 @@ export interface Orden {
   fecha_vela?: string
   origen?: string
   creado_utc?: string
+  /** Cierre de la vela antes del deslizamiento; el precio ejecutado es `precio`. */
+  precio_mercado?: number | null
+  /** Solo en compras: salidas fijadas antes de entrar. */
+  stop_loss_precio?: number | null
+  take_profit_precio?: number | null
 }
 
 export interface Estado {
@@ -157,6 +170,9 @@ export interface Estado {
     umbral: number
     costo: number
     nominal_minimo: number
+    deslizamiento?: number
+    stop_loss?: number
+    take_profit?: number
   }
   revision_s: number
 }
@@ -207,6 +223,21 @@ export interface Estrategia {
   curva: PuntoCurva[]
   respaldos?: number
   'coincide_con_regla_%'?: number
+  /** Comisiones + deslizamiento pagados y salidas por riesgo (JSON nuevos; los viejos no los traen). */
+  costos_totales?: number
+  salidas_stop_loss?: number
+  salidas_take_profit?: number
+}
+
+/** Parámetros del Paper con los que se corrió la comparación (fracciones), si el JSON los trae. */
+export interface ParametrosComparacion {
+  costo?: number
+  deslizamiento?: number
+  stop_loss?: number
+  take_profit?: number
+  exposicion_max?: number
+  umbral?: number
+  filtro_sma20?: boolean
 }
 
 export interface Comparacion {
@@ -219,6 +250,7 @@ export interface Comparacion {
   estrategias: Estrategia[]
   lectura: string
   con_llm_omitida?: string
+  parametros?: ParametrosComparacion
 }
 
 export class ErrorApi extends Error {

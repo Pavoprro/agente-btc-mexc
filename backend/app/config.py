@@ -29,9 +29,12 @@ class Config(BaseSettings):
     modelo_version: str = "v2"
     umbral: float = 0.001                     # comprar si el estimado > 0.10 % (elegido con VA en el Avance 5)
 
-    # Paper y riesgo (§15): definidos ANTES de la prueba, no los toca el LLM
+    # Paper y riesgo (§15): definidos ANTES de la prueba, no los toca el LLM. Stop loss y take profit los aplica riesgo.py al cierre de cada vela
     capital_inicial: float = 50_000.0
-    costo: float = 0.0                        # 0.0 % por compra o venta (§15); la práctica usaba 0.10 %
+    costo: float = Field(0.001, ge=0, lt=1)   # 0.10 % por compra o venta (comisión taker de MEXC spot; la práctica usaba 0.10 %). Antes del 1-dic era 0.0
+    deslizamiento: float = Field(0.0005, ge=0, lt=0.05)   # 0.05 % por operación, siempre en contra: se compra más caro y se vende más barato que el cierre
+    stop_loss: float = Field(0.05, gt=0, lt=1)            # 5 % bajo el precio de entrada (≈ 2 desviaciones de la volatilidad diaria de 20 días, que ronda 2.3 %)
+    take_profit: float = Field(0.10, gt=0, lt=5)          # 10 % sobre el precio de entrada (relación 2:1 frente al stop loss)
     exposicion_max: float = 1.0               # fracción máxima del efectivo que entra en una compra
     perdida_diaria_max: float = 0.05          # 5 %: si el patrimonio cae más que esto en un día, se bloquean compras nuevas
     filtro_sma20: bool = True                 # estrategia D del Avance 5: comprar solo con el cierre por encima de su SMA20

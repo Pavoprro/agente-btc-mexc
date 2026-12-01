@@ -1,5 +1,5 @@
 {
-  "generado_utc": "2026-11-29T01:06:18+00:00",
+  "generado_utc": "2026-12-01T19:48:32+00:00",
   "sin_red": true,
   "serie": "btcusdt_1d_auditado.csv",
   "ultima_vela": "2026-11-08",
@@ -58,7 +58,7 @@
       "prueba_automatizada": "tests/test_mexc.py::test_reintenta_y_luego_falla_si_mexc_no_responde · tests/test_api.py::test_503_sin_dato · tests/test_ciclo.py::test_dato_atrasado_no_opera_y_queda_en_errores",
       "veredicto": "OK",
       "excepcion_inesperada": null,
-      "duracion_ms": 492.6
+      "duracion_ms": 258.2
     },
     {
       "n": 2,
@@ -104,7 +104,7 @@
       "prueba_automatizada": "tests/test_mexc.py::test_detecta_dato_atrasado · tests/test_riesgo.py (dato atrasado) · tests/test_ciclo.py::test_dato_atrasado_no_opera_y_queda_en_errores",
       "veredicto": "OK",
       "excepcion_inesperada": null,
-      "duracion_ms": 13.9
+      "duracion_ms": 7.7
     },
     {
       "n": 3,
@@ -114,7 +114,7 @@
       ],
       "respuesta_del_agente": [
         "disponible()=False, version()=None. Llamada directa → ErrorLlm \"Ollama sin respuesta en http://127.0.0.1:1 (ConnectError): [WinError 10061] No connection could be made because the target machine actively \".",
-        "ciclo(): fuente \"regla (respaldo)\", propuesta \"mantener\", acción final \"mantener\"; justificación: \"Ollama sin respuesta (ConnectError); regla del Avance 5: estimado -0.047 % ≤ umbral 0.10 %: efectivo\"; llm=ollama:llama3.2:3b, llm_ms=2043.5, respuesta_llm=None."
+        "ciclo(): fuente \"regla (respaldo)\", propuesta \"mantener\", acción final \"mantener\"; justificación: \"Ollama sin respuesta (ConnectError); regla del Avance 5: estimado -0.047 % ≤ umbral 0.10 %: efectivo\"; llm=ollama:llama3.2:3b, llm_ms=2041.3, respuesta_llm=None."
       ],
       "registro_sqlite": [
         "errores: tipo \"llm\", vela 2026-11-08, detalle \"ErrorLlm: Ollama sin respuesta en http://127.0.0.1:1 (ConnectError): [WinError 10061] No connection could be made because the target machine actively refused it\"",
@@ -149,7 +149,7 @@
       "prueba_automatizada": "tests/test_llm.py::test_ollama_detenido_cae_a_la_regla_y_registra_error_llm · tests/test_llm.py::test_tiempo_agotado_es_error_llm",
       "veredicto": "OK",
       "excepcion_inesperada": null,
-      "duracion_ms": 6408.5
+      "duracion_ms": 6270.3
     },
     {
       "n": 4,
@@ -203,7 +203,7 @@
       "prueba_automatizada": "tests/test_llm.py::test_respuesta_fuera_de_esquema_es_propuesta_invalida (6 casos) · tests/test_ciclo.py::test_propuesta_externa_invalida_cae_a_la_regla",
       "veredicto": "OK",
       "excepcion_inesperada": null,
-      "duracion_ms": 23.0
+      "duracion_ms": 21.4
     },
     {
       "n": 5,
@@ -246,22 +246,22 @@
       "prueba_automatizada": "tests/test_api.py::test_todo_lo_privado_exige_clave · tests/test_llm.py::test_401_deja_evento_acceso_rechazado",
       "veredicto": "OK",
       "excepcion_inesperada": null,
-      "duracion_ms": 2505.9
+      "duracion_ms": 2370.0
     },
     {
       "n": 6,
       "escenario": "Saldo insuficiente",
       "provocado": [
         "(a) cuenta con 0.50 USDT y se pide comprar a 74,842.71 (nominal mínimo 1.0 USDT).",
-        "(b) cuenta con 1.00 USDT: pasa la regla 6 del riesgo, pero floor(1.00/74,842.71, 6 decimales) × precio < 1.0 USDT."
+        "(b) cuenta con 1.00 USDT: pasa la regla 7 del riesgo, pero floor(1.00/74,842.71, 6 decimales) × precio < 1.0 USDT."
       ],
       "respuesta_del_agente": [
         "(a) riesgo: propuesta \"comprar\" → acción \"mantener\"; motivo \"saldo insuficiente: 0.50 USDT no cubre el nominal mínimo de 1.0 USDT\".",
-        "(b) Paper rechazó la orden: acción \"mantener\"; motivo \"orden rechazada por el simulador: saldo insuficiente: con 1.00 USDT no se cubre el nominal mínimo de 1.0 USDT a 74,842.71\"."
+        "(b) Paper rechazó la orden: acción \"mantener\"; motivo \"orden rechazada por el simulador: saldo insuficiente: con 1.00 USDT no se cubre el nominal mínimo de 1.0 USDT a 74,880.13\"."
       ],
       "registro_sqlite": [
         "(a) ciclos: vela 2026-11-08, accion \"mantener\", bloqueos ['saldo_insuficiente'], sin orden; errores: 0 filas (el riesgo frenó antes del Paper).",
-        "errores: tipo \"paper\", vela 2026-11-08, detalle \"saldo insuficiente: con 1.00 USDT no se cubre el nominal mínimo de 1.0 USDT a 74,842.71\"; ciclos: accion \"mantener\", bloqueos ['paper'], sin orden."
+        "errores: tipo \"paper\", vela 2026-11-08, detalle \"saldo insuficiente: con 1.00 USDT no se cubre el nominal mínimo de 1.0 USDT a 74,880.13\"; ciclos: accion \"mantener\", bloqueos ['paper'], sin orden."
       ],
       "comprobaciones": [
         {
@@ -288,7 +288,7 @@
       "prueba_automatizada": "tests/test_ciclo.py::test_saldo_insuficiente_queda_registrado · tests/test_paper.py (saldo insuficiente) · tests/test_riesgo.py (saldo)",
       "veredicto": "OK",
       "excepcion_inesperada": null,
-      "duracion_ms": 17.0
+      "duracion_ms": 15.0
     },
     {
       "n": 7,
@@ -323,7 +323,7 @@
       "prueba_automatizada": "tests/test_ciclo.py::test_la_misma_vela_no_se_procesa_dos_veces · tests/test_api.py::test_ciclo_y_control_por_api",
       "veredicto": "OK",
       "excepcion_inesperada": null,
-      "duracion_ms": 8.1
+      "duracion_ms": 5.5
     },
     {
       "n": 8,
@@ -332,7 +332,7 @@
         "base SQLite en archivo temporal; ciclo con compra en la vela 2026-11-07; se cierra la base y se crea otro Agente sobre el mismo archivo; se repite la vela 2026-11-07 y luego llega la vela 2026-11-08."
       ],
       "respuesta_del_agente": [
-        "antes del reinicio: unidades 0.659061, efectivo 0.03; al arrancar de nuevo: unidades 0.659061, efectivo 0.03, modo \"activo\"; vela repetida → duplicado=True; vela nueva → acción \"vender\", patrimonio 49,325.94 = efectivo + unidades × cierre."
+        "antes del reinicio: unidades 0.658732, efectivo 0.00; al arrancar de nuevo: unidades 0.658732, efectivo 0.00, modo \"activo\"; vela repetida → duplicado=True; vela nueva → acción \"vender\", patrimonio 49,276.64 = efectivo + unidades × cierre."
       ],
       "registro_sqlite": [
         "eventos: 2 filas tipo \"arranque\" (\"backend arriba; cuenta restaurada de SQLite (modo activo, 1 ciclos previos)\"); ciclos: 1 antes, 1 tras repetir, 2 tras la vela nueva; ordenes: 2."
@@ -362,7 +362,7 @@
       "prueba_automatizada": "tests/test_ciclo.py::test_reinicio_del_backend_restaura_la_cuenta_y_no_duplica",
       "veredicto": "OK",
       "excepcion_inesperada": null,
-      "duracion_ms": 112.5
+      "duracion_ms": 155.1
     },
     {
       "n": 9,
@@ -401,7 +401,7 @@
       "prueba_automatizada": "tests/test_ciclo.py::test_pausar_detener_e_iniciar · tests/test_api.py::test_ciclo_y_control_por_api",
       "veredicto": "OK",
       "excepcion_inesperada": null,
-      "duracion_ms": 413.7
+      "duracion_ms": 411.7
     }
   ]
 }

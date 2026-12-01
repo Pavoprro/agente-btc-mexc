@@ -1,5 +1,6 @@
 """Replay sin red (§16): recorre una ventana de la serie auditada vela por vela, como el agente las iría viendo día con día,
-con el MISMO ciclo, el mismo Paper (50,000 USDT, costo 0 %) y los mismos controles de riesgo que corren en vivo.
+con el MISMO ciclo, el mismo Paper (50,000 USDT, mismo costo, deslizamiento, stop loss y take profit de la config) y los mismos
+controles de riesgo que corren en vivo.
 No reimplementa nada: cada vela se procesa con `Agente.ciclo()`; aquí solo se arma la ventana (como la respuesta cruda
 de MEXC, con su vela abierta, pasada por `validar`) y se cuentan las métricas sobre la bitácora que deja el ciclo.
 
@@ -74,7 +75,8 @@ def _metricas_base(cfg: Config, curva: list[dict], cuenta: dict, latencias: list
     return {"rendimiento_neto_%": 100 * (final / cfg.capital_inicial - 1), "patrimonio_final": final,
             "operaciones": cuenta["operaciones_cerradas"], "win_rate_%": cuenta["win_rate_%"],
             "max_drawdown_%": max_drawdown_pct([cfg.capital_inicial] + [c["patrimonio"] for c in curva]),
-            "latencia_media_ms": (sum(latencias) / len(latencias)) if latencias else 0.0, "ciclos": len(curva)}
+            "latencia_media_ms": (sum(latencias) / len(latencias)) if latencias else 0.0, "ciclos": len(curva),
+            "costos_totales": cuenta["costos_acum"]}                                    # comisiones pagadas (el deslizamiento ya va en los precios)
 
 
 def replay(cfg: Config, modelo: Modelo, precios: pd.DataFrame, desde: int, hasta: int, proponer: Callable[[dict], object] | None = None,
@@ -120,6 +122,7 @@ def replay(cfg: Config, modelo: Modelo, precios: pd.DataFrame, desde: int, hasta
     metricas = {**_metricas_base(cfg, curva, cuenta, [f["latencia_ms"] for f in filas]),
                 "propuestas": propuestas, "rechazadas": sum(f["propuesta"] != f["accion"] for f in filas), "rechazos_por_motivo": motivos,
                 "respaldos": sum(f["fuente"] == RESPALDO for f in filas),
+                "salidas_stop_loss": motivos.get("stop_loss", 0), "salidas_take_profit": motivos.get("take_profit", 0),
                 "errores_por_tipo": {t: sum(e["tipo"] == t for e in errores) for t in sorted({e["tipo"] for e in errores})},
                 "coincide_con_regla_%": (100 * coincidencias / len(filas)) if filas else 0.0}
     return {"curva": curva, "ciclos": filas, "ordenes": reg.ordenes(10_000), "errores": errores, "liquidacion": liquidacion,
@@ -130,7 +133,7 @@ def comprar_y_mantener(cfg: Config, precios: pd.DataFrame, desde: int, hasta: in
     """Estrategia pasiva con el mismo Paper: compra todo al cierre de `desde`, valora cada cierre y liquida al cierre de `hasta`."""
     if not 0 <= desde <= hasta < len(precios):
         raise ValueError(f"ventana inválida: desde={desde}, hasta={hasta}, filas={len(precios)}")
-    paper = Paper(cfg.capital_inicial, cfg.costo, cfg.precision_cantidad, 2, cfg.nominal_minimo)
+    paper = Paper(cfg.capital_inicial, cfg.costo, cfg.precision_cantidad, 2, cfg.nominal_minimo, deslizamiento=cfg.deslizamiento)   # sin SL/TP: es pasiva
     tramo = precios.iloc[desde: hasta + 1]
     cierres = [float(c) for c in tramo.close]
     fechas = [f.strftime("%Y-%m-%d") for f in tramo.fecha]

@@ -16,9 +16,12 @@ CLAVE = {"X-API-Key": "clave-de-prueba-0123456789"}
 
 @pytest.fixture(scope="session")
 def cfg():
-    # LLM explícitamente apagado: las pruebas no dependen del .env del usuario (que puede traer LLM_MODELO y LOCALIA_CLAVE) ni de la red
+    # LLM explícitamente apagado: las pruebas no dependen del .env del usuario (que puede traer LLM_MODELO y LOCALIA_CLAVE) ni de la red.
+    # Sin comisión ni deslizamiento: varias pruebas de ciclo/replay (escritas antes del 1-dic) comprueban que el patrimonio no cambia el día
+    # de la compra y que comprar y mantener reproduce el rendimiento del precio; las fricciones se prueban aparte en test_sl_tp.py y test_paper.py.
+    # Stop loss y take profit quedan en sus valores por defecto (5 % / 10 %).
     return Config(api_key="clave-de-prueba-0123456789", reintentos=2, espera_base_s=0.0, ruta_db=":memory:",
-                  llm_modelo="", llm_clave="", llm_proveedor="ollama", localia_clave="")
+                  llm_modelo="", llm_clave="", llm_proveedor="ollama", localia_clave="", costo=0.0, deslizamiento=0.0)
 
 
 @pytest.fixture(scope="session")

@@ -1,3 +1,4 @@
+import type React from 'react'
 // Tira de 20 barras (r_lag19 … r_lag0) más la barra rayada del estimado. SVG puro, sin librerías.
 
 const ANCHO = 1000
@@ -30,7 +31,7 @@ export default function TiraDias({ variables, estimado, umbral }: { variables: R
         <title>umbral de la regla: {pct(umbral)}</title>
       </line>
       {barras.map((b, i) => (
-        <g key={b.etiqueta} className={['barra', b.valor >= 0 ? 'sube' : 'baja', b.estimado ? 'estimado' : '', b.etiqueta === 'hoy' ? 'hoy' : ''].join(' ')}>
+        <g key={b.etiqueta} className={['barra', b.valor >= 0 ? 'sube' : 'baja', b.estimado ? 'estimado' : '', b.etiqueta === 'hoy' ? 'hoy' : ''].join(' ')} style={{ '--i': i } as React.CSSProperties}>
           <rect
             x={x(i)}
             y={Math.min(y(b.valor), cero)}
