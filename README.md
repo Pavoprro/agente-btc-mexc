@@ -77,6 +77,8 @@ Las dependencias exactas también están en `backend/requirements.txt` y `fronte
 
 ## Arquitectura
 
+![Arquitectura del agente: los siete pasos del ciclo (observar, validar, pronosticar, proponer, riesgo, ejecutar en Paper, registrar), la API privada, el panel y la evidencia](docs/evidencia/diagrama_arquitectura.png)
+
 ```
 React + TS (panel)  ──X-API-Key──▶  FastAPI (backend)
                                        ├─ mexc.py       velas públicas de MEXC, validadas (§15 paso 1)

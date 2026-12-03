@@ -33,6 +33,8 @@ El modelo y el escalador están versionados en `backend/modelo/v2/modelo.json`: 
 
 ## 3. Arquitectura y ciclo (§15, pasos 1–7)
 
+![Diagrama de la arquitectura: un ciclo por vela diaria, de MEXC al registro en SQLite, con la API privada, el panel y la evidencia](evidencia/diagrama_arquitectura.png)
+
 ```
 React + TS (panel)  ──X-API-Key──▶  FastAPI (backend)
                                        ├─ mexc.py       velas públicas de MEXC, validadas            (paso 1)
